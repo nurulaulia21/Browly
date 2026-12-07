@@ -40,6 +40,106 @@
         input[type="password"]::-ms-reveal,
         input[type="password"]::-ms-clear { display: none; }
 
+
+        /* Tombol ☰ hanya untuk layar kecil; di desktop disembunyikan (tidak bergantung pada build Tailwind) */
+        @media (min-width: 768px) { #sidebarToggleBtn { display: none !important; } }
+
+        /* Sidebar desktop: mode ciut (hanya ikon) saat tombol panah ditekan */
+        #desktopSidebar { transition: width .25s ease; overflow: hidden; }
+        #desktopSidebar.collapsed,
+        html.sidebar-is-collapsed-init #desktopSidebar { width: 4.75rem; }
+        #desktopSidebar.collapsed > div > div.p-5,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-5 {
+            flex-direction: column; gap: .75rem; padding: 1rem .5rem;
+        }
+        #desktopSidebar.collapsed > div > div.p-5 a > div,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-5 a > div { display: none; }
+        #desktopSidebar.collapsed .browly-nav-logo,
+        html.sidebar-is-collapsed-init #desktopSidebar .browly-nav-logo { width: 2.5rem; height: 2.5rem; }
+        #desktopSidebar.collapsed nav,
+        html.sidebar-is-collapsed-init #desktopSidebar nav { padding: .75rem .5rem; }
+        #desktopSidebar.collapsed nav div.uppercase,
+        html.sidebar-is-collapsed-init #desktopSidebar nav div.uppercase { display: none; }
+        #desktopSidebar.collapsed nav a,
+        #desktopSidebar.collapsed nav button,
+        html.sidebar-is-collapsed-init #desktopSidebar nav a,
+        html.sidebar-is-collapsed-init #desktopSidebar nav button {
+            justify-content: center; gap: 0; padding-left: 0; padding-right: 0;
+        }
+        #desktopSidebar.collapsed nav a span,
+        #desktopSidebar.collapsed nav button span,
+        html.sidebar-is-collapsed-init #desktopSidebar nav a span,
+        html.sidebar-is-collapsed-init #desktopSidebar nav button span { display: none; }
+        #desktopSidebar.collapsed > div > div.p-4,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-4 { padding: .75rem .5rem; }
+        #desktopSidebar.collapsed > div > div.p-4 > div,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-4 > div { justify-content: center; }
+        #desktopSidebar.collapsed > div > div.p-4 a > div.min-w-0,
+        #desktopSidebar.collapsed > div > div.p-4 form,
+        #desktopSidebar.collapsed > div > div.p-4 .space-y-2,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-4 a > div.min-w-0,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-4 form,
+        html.sidebar-is-collapsed-init #desktopSidebar > div > div.p-4 .space-y-2 { display: none; }
+
+
+
+        /* Kolom pencarian dengan ikon kaca pembesar: teks tidak lagi menimpa ikon (berlaku untuk semua halaman) */
+        .relative:has(> [data-lucide="search"].absolute) > input,
+        .relative:has(> svg.lucide-search.absolute) > input { padding-left: 2.5rem !important; }
+        .relative > [data-lucide="search"].absolute,
+        .relative > svg.lucide-search.absolute {
+            top: 50%; left: .85rem; translate: none; transform: translateY(-50%); pointer-events: none;
+        }
+
+
+        /* Dua kolom kiri-kanan dengan scroll terpisah (layar lebar): tiap kolom punya scroll sendiri */
+        @media (min-width: 1024px) {
+            .split-scroll { align-items: start; }
+            .split-scroll > .split-col {
+                position: sticky; top: 5.5rem;
+                max-height: calc(100vh - 6.5rem);
+                overflow-y: auto; overscroll-behavior: contain;
+                padding: .25rem .5rem .75rem .25rem; margin: -.25rem -.5rem -.75rem -.25rem;
+                scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;
+            }
+            .split-scroll > .split-col .sticky { position: static !important; }
+            .split-scroll > .split-col::-webkit-scrollbar { width: 6px; }
+            .split-scroll > .split-col::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+            .split-scroll > .split-col::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        }
+
+        /* Dialog konfirmasi & notifikasi kecil (pengganti pop up bawaan browser) */
+        .bw-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem;
+            background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); opacity: 0; transition: opacity .18s ease; }
+        .bw-overlay.show { opacity: 1; }
+        .bw-dialog { width: 100%; max-width: 21rem; background: #fff; border-radius: 1.5rem; padding: 1.5rem 1.5rem 1.25rem; text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, .35); border: 1px solid rgba(226, 232, 240, .9);
+            transform: translateY(8px) scale(.96); transition: transform .2s cubic-bezier(.2, .9, .3, 1.2); }
+        .bw-overlay.show .bw-dialog { transform: translateY(0) scale(1); }
+        .bw-icon { width: 3rem; height: 3rem; border-radius: 9999px; margin: 0 auto .85rem; display: flex; align-items: center; justify-content: center; }
+        .bw-icon.ok { background: #d1fae5; color: #059669; }
+        .bw-icon.danger { background: #ffe4e6; color: #e11d48; }
+        .bw-title { font-size: .95rem; font-weight: 800; color: #0f172a; }
+        .bw-msg { font-size: .8rem; color: #64748b; margin-top: .35rem; line-height: 1.55; word-break: break-word; }
+        .bw-actions { display: flex; gap: .6rem; margin-top: 1.15rem; }
+        .bw-btn { flex: 1; padding: .7rem 1rem; border-radius: .9rem; font-size: .75rem; font-weight: 800; cursor: pointer; border: 0; transition: background .15s ease, transform .1s ease; }
+        .bw-btn:active { transform: scale(.97); }
+        .bw-btn.cancel { background: #f1f5f9; color: #475569; }
+        .bw-btn.cancel:hover { background: #e2e8f0; }
+        .bw-btn.confirm { color: #fff; background: linear-gradient(90deg, #059669, #0d9488); box-shadow: 0 6px 14px rgba(5, 150, 105, .25); }
+        .bw-btn.confirm:hover { background: linear-gradient(90deg, #10b981, #14b8a6); }
+        .bw-btn.confirm.danger { background: linear-gradient(90deg, #e11d48, #f43f5e); box-shadow: 0 6px 14px rgba(225, 29, 72, .25); }
+        .bw-btn:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+        #bwToasts { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: .5rem; align-items: center; width: calc(100% - 2rem); max-width: 24rem; pointer-events: none; }
+        .bw-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: .6rem; width: 100%; background: #fff; border-radius: 1rem; padding: .75rem .9rem;
+            border: 1px solid #e2e8f0; box-shadow: 0 12px 28px -8px rgba(15, 23, 42, .25); font-size: .78rem; font-weight: 600; color: #334155; line-height: 1.45;
+            opacity: 0; transform: translateY(-8px); transition: opacity .2s ease, transform .2s ease; }
+        .bw-toast.show { opacity: 1; transform: translateY(0); }
+        .bw-toast .dot { width: 1.5rem; height: 1.5rem; border-radius: 9999px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .bw-toast.warning .dot { background: #fef3c7; color: #d97706; }
+        .bw-toast.error .dot { background: #ffe4e6; color: #e11d48; }
+        .bw-toast.success .dot { background: #d1fae5; color: #059669; }
+
         /* Efek gerak logo Browly */
         @keyframes browly-float {
             0%, 100% { transform: translateY(0) rotate(-2deg); }
@@ -79,6 +179,7 @@
     @stack('styles')
 </head>
 <body class="min-h-screen text-slate-800 antialiased bg-slate-50/70">
+    <!-- sidebar-v2 -->
     <div class="min-h-screen flex flex-col md:flex-row">
 
         {{-- Desktop Left Sidebar (Menu Samping Kiri - Tetap Diam / Sticky saat halaman discroll) --}}
@@ -98,7 +199,7 @@
             <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-2xs">
                 <div class="flex items-center gap-3">
                     <button type="button" id="sidebarToggleBtn" onclick="toggleSidebar()"
-                            class="p-2 rounded-xl text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 transition cursor-pointer flex items-center justify-center shadow-2xs group"
+                            class="md:hidden p-2 rounded-xl text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 transition cursor-pointer flex items-center justify-center shadow-2xs group"
                             title="Buka / Sembunyikan Menu Sidebar (☰)" aria-label="Toggle Menu">
                         <i data-lucide="menu" class="w-5 h-5 text-slate-700 group-hover:text-emerald-600 transition"></i>
                     </button>
@@ -134,6 +235,19 @@
                             @endif
                             <span class="text-xs font-bold text-slate-700 hidden md:inline">{{ auth()->user()->name }}</span>
                         </a>
+
+                        <form action="{{ route('logout') }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" title="Keluar dari akun"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200/80 transition cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" x2="9" y1="12" y2="12"/>
+                                </svg>
+                                <span class="hidden sm:inline">Keluar</span>
+                            </button>
+                        </form>
                     @else
                         <a href="{{ route('login') }}" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:text-emerald-600 rounded-xl hover:bg-slate-100 transition">
                             Masuk
@@ -225,6 +339,32 @@
             lucide.createIcons();
         }
 
+        // Ikon panah berganti sesuai kondisi sidebar + tooltip nama menu saat mode ikon
+        function syncSidebarCollapseUI() {
+            const sb = document.getElementById('desktopSidebar');
+            if (!sb) return;
+            const collapsed = sb.classList.contains('collapsed');
+
+            sb.querySelectorAll('.sidebar-collapse-btn').forEach(btn => {
+                btn.title = collapsed ? 'Perluas Sidebar' : 'Sembunyikan Sidebar';
+                btn.setAttribute('aria-label', btn.title);
+                btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                btn.innerHTML = '<i data-lucide="' + (collapsed ? 'panel-left-open' : 'panel-left-close') + '" class="w-5 h-5"></i>';
+            });
+
+            sb.querySelectorAll('nav a, nav button').forEach(el => {
+                if (!el.dataset.sbTitle) {
+                    const label = el.querySelector('span')?.textContent.trim();
+                    if (label) el.dataset.sbTitle = label;
+                }
+                if (el.dataset.sbTitle) {
+                    if (collapsed) el.title = el.dataset.sbTitle; else el.removeAttribute('title');
+                }
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
         // Fungsi Toggle Sidebar (Desktop Collapsible & Mobile Slide-out Drawer)
         function toggleSidebar() {
             const isDesktop = window.innerWidth >= 768;
@@ -239,6 +379,7 @@
                 try {
                     localStorage.setItem('browly_sidebar_collapsed', isNowCollapsed ? '1' : '0');
                 } catch (e) {}
+                syncSidebarCollapseUI();
             } else {
                 const mobileSidebar = document.getElementById('mobileSidebar');
                 const backdrop = document.getElementById('mobileSidebarBackdrop');
@@ -280,6 +421,7 @@
             if (document.documentElement.classList.contains('sidebar-is-collapsed-init')) {
                 document.documentElement.classList.remove('sidebar-is-collapsed-init');
             }
+            syncSidebarCollapseUI();
 
             if (window.lucide) {
                 lucide.createIcons();
@@ -375,6 +517,165 @@
             });
         });
     </script>
+    <script>
+    // Pengganti alert() dan confirm() bawaan browser: notifikasi kecil & dialog konfirmasi yang lebih rapi
+    (function () {
+        const ICON = {
+            ok: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+            danger: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+            warning: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>',
+            success: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+        };
+
+        // ---------- Toast (pengganti alert) ----------
+        window.showToast = function (message, type) {
+            type = ICON[type] && type !== 'ok' && type !== 'danger' ? type : 'warning';
+            let root = document.getElementById('bwToasts');
+            if (!root) { root = document.createElement('div'); root.id = 'bwToasts'; document.body.appendChild(root); }
+            const t = document.createElement('div');
+            t.className = 'bw-toast ' + type;
+            t.setAttribute('role', 'status');
+            t.innerHTML = '<span class="dot">' + ICON[type] + '</span><span class="txt"></span>';
+            t.querySelector('.txt').textContent = String(message);
+            root.appendChild(t);
+            requestAnimationFrame(() => t.classList.add('show'));
+            const close = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 220); };
+            t.addEventListener('click', close);
+            setTimeout(close, 4500);
+        };
+        window.alert = function (message) { window.showToast(message, 'warning'); };
+
+        // ---------- Dialog konfirmasi ----------
+        let overlay = null, onOk = null, lastFocus = null;
+
+        function closeDialog() {
+            if (!overlay) return;
+            const o = overlay; overlay = null; onOk = null;
+            o.classList.remove('show');
+            document.body.style.overflow = '';
+            setTimeout(() => o.remove(), 200);
+            if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+        }
+
+        window.bwConfirm = function (message, callback) {
+            if (overlay) closeDialog();
+            lastFocus = document.activeElement;
+            onOk = callback;
+
+            const danger = /hapus|tolak|batalkan|nonaktif|blokir|ubah status/i.test(message);
+            const okLabel = /hapus/i.test(message) ? 'Ya, Hapus' : (/tolak/i.test(message) ? 'Ya, Tolak' : 'Ya, Lanjutkan');
+
+            overlay = document.createElement('div');
+            overlay.className = 'bw-overlay';
+            overlay.innerHTML =
+                '<div class="bw-dialog" role="alertdialog" aria-modal="true" aria-labelledby="bwTitle" aria-describedby="bwMsg">' +
+                    '<div class="bw-icon ' + (danger ? 'danger' : 'ok') + '">' + (danger ? ICON.danger : ICON.ok) + '</div>' +
+                    '<div class="bw-title" id="bwTitle">' + (danger ? 'Perhatian' : 'Konfirmasi') + '</div>' +
+                    '<div class="bw-msg" id="bwMsg"></div>' +
+                    '<div class="bw-actions">' +
+                        '<button type="button" class="bw-btn cancel">Batal</button>' +
+                        '<button type="button" class="bw-btn confirm' + (danger ? ' danger' : '') + '">' + okLabel + '</button>' +
+                    '</div>' +
+                '</div>';
+            overlay.querySelector('#bwMsg').textContent = message;
+            document.body.appendChild(overlay);
+            document.body.style.overflow = 'hidden';
+            requestAnimationFrame(() => overlay && overlay.classList.add('show'));
+
+            overlay.addEventListener('click', e => { if (e.target === overlay) closeDialog(); });
+            overlay.querySelector('.cancel').addEventListener('click', closeDialog);
+            overlay.querySelector('.confirm').addEventListener('click', function () {
+                const cb = onOk; closeDialog(); if (cb) cb();
+            });
+            setTimeout(() => overlay && overlay.querySelector('.confirm').focus(), 30);
+        };
+
+        document.addEventListener('keydown', function (e) {
+            if (!overlay) return;
+            if (e.key === 'Escape') { e.preventDefault(); closeDialog(); }
+            if (e.key === 'Tab') {                       // fokus tetap di dalam dialog
+                const btns = overlay.querySelectorAll('.bw-btn');
+                const i = Array.prototype.indexOf.call(btns, document.activeElement);
+                e.preventDefault();
+                btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+            }
+        });
+
+        // ---------- Ubah onclick/onsubmit="return confirm('...')" menjadi dialog di atas ----------
+        const RE = /return\s+confirm\(\s*(['"])([\s\S]*?)\1\s*\)/;
+        function adopt(el) {
+            ['onclick', 'onsubmit'].forEach(attr => {
+                const code = el.getAttribute && el.getAttribute(attr);
+                const m = code && RE.exec(code);
+                if (m) { el.dataset.confirm = m[2]; el.removeAttribute(attr); }
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[onclick*="confirm("], [onsubmit*="confirm("]').forEach(adopt);
+        });
+
+        document.addEventListener('click', function (e) {
+            const el = e.target.closest('button, input[type="submit"], a, [data-confirm]');
+            if (!el) return;
+            adopt(el);
+            const msg = el.dataset.confirm;
+            if (!msg) return;
+            if (el.dataset.confirmed === '1') { delete el.dataset.confirmed; return; }
+
+            e.preventDefault();
+            e.stopPropagation();
+            const form = el.form;
+            const isSubmit = form && (el.type === 'submit');
+            if (isSubmit && !form.checkValidity()) { form.reportValidity(); return; }   // isian wajib dicek dulu
+
+            window.bwConfirm(msg, function () {
+                if (isSubmit) { el.dataset.confirmed = '1'; form.requestSubmit(el); delete el.dataset.confirmed; }
+                else if (el.tagName === 'A' && el.href) { window.location.href = el.href; }
+                else { el.dataset.confirmed = '1'; el.click(); }
+            });
+        }, true);
+
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            adopt(form);
+            const msg = form.dataset && form.dataset.confirm;
+            if (!msg) return;
+            if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const submitter = e.submitter || undefined;
+            window.bwConfirm(msg, function () {
+                form.dataset.confirmed = '1';
+                form.requestSubmit(submitter);
+            });
+        }, true);
+    })();
+    </script>
+    @auth
+    <script>
+    // Badge angka pesan chat masuk: diperbarui otomatis tanpa reload halaman
+    (function () {
+        if (!document.querySelector('[data-chat-badge-code]')) return;
+        const URL_UNREAD = @json(route('chat.unread'));
+        async function refreshChatBadges() {
+            if (document.hidden) return;
+            try {
+                const res = await fetch(URL_UNREAD, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                document.querySelectorAll('[data-chat-badge-code]').forEach(el => {
+                    const n = (data.counts && data.counts[el.dataset.chatBadgeCode]) || 0;
+                    el.textContent = n > 99 ? '99+' : n;
+                    el.style.display = n > 0 ? 'flex' : 'none';
+                });
+            } catch (e) { /* abaikan, coba lagi pada putaran berikutnya */ }
+        }
+        setInterval(refreshChatBadges, 8000);
+        document.addEventListener('visibilitychange', refreshChatBadges);
+    })();
+    </script>
+    @endauth
     @stack('scripts')
 </body>
 </html>

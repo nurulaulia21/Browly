@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Denda;
 use App\Models\Pengembalian;
+use App\Services\KeuanganService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PengembalianController extends Controller
 {
@@ -31,12 +33,7 @@ class PengembalianController extends Controller
         ]);
 
         $actualReturnDate = Carbon::parse($validated['tanggal_pengembalian_aktual']);
-        $expectedEndDate = Carbon::parse($booking->tanggal_selesai)->endOfDay();
-
-        $lateDays = 0;
-        if ($actualReturnDate->greaterThan($expectedEndDate)) {
-            $lateDays = (int) ceil($actualReturnDate->diffInDays($expectedEndDate));
-        }
+        $lateDays = Pengembalian::hitungHariTerlambat($booking->tanggal_selesai, $actualReturnDate);
 
         $pengembalian = Pengembalian::updateOrCreate(
             ['booking_id' => $booking->id],
@@ -81,7 +78,7 @@ class PengembalianController extends Controller
                 'pengembalian_id' => $pengembalian->id,
                 'jenis_denda' => 'keterlambatan',
                 'nominal' => $request->denda_keterlambatan,
-                'deskripsi' => "Denda keterlambatan pengembalian selama {$pengembalian->hari_keterlambatan} hari.",
+                'deskripsi' => "Denda keterlambatan pengembalian selama {$pengembalian->lateDays()} hari.",
                 'status_pembayaran' => 'belum_dibayar',
             ]);
         }
@@ -104,10 +101,13 @@ class PengembalianController extends Controller
             'status' => $hasDenda ? 'ada_denda' : 'dikonfirmasi',
         ]);
 
-        $booking->update(['status' => 'SELESAI']);
+        // Tandai SELESAI dan langsung hitung bagi hasil (komisi Browly) dalam satu transaksi database.
+        DB::transaction(function () use ($booking) {
+            $booking->update(['status' => 'SELESAI']);
+            app(KeuanganService::class)->selesaikanBooking($booking->fresh());
+        });
 
         return redirect()->route('booking.show', $booking->booking_code)
             ->with('success', 'Pengembalian barang telah dikonfirmasi dan transaksi dinyatakan SELESAI.');
     }
 }
-

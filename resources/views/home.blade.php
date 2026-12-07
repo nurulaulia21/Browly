@@ -76,19 +76,71 @@
                     <!-- Divider -->
                     <div class="hidden sm:block sm:col-span-1 border-r border-slate-200 h-10 mx-auto"></div>
 
-                    <!-- Location Selector -->
-                    <div class="sm:col-span-2 px-3 py-1">
-                        <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">
-                            Lokasi
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                            <select name="lokasi_id" class="w-full text-xs sm:text-sm text-slate-800 bg-transparent focus:outline-none font-semibold cursor-pointer truncate">
-                                <option value="">Semua Wilayah</option>
+                    <!-- Location Selector (Searchable Combobox + Pilih via Maps persis seperti form Pemilik) -->
+                    <div class="sm:col-span-2 px-3 py-1 relative">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                                Lokasi
+                            </label>
+                            <button type="button" onclick="openHomeLocationMap()" title="Pilih via Maps"
+                                    class="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded-md transition cursor-pointer">
+                                <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-600"></i>
+                                <span>Maps</span>
+                            </button>
+                        </div>
+
+                        <input type="hidden" name="lokasi_id" id="homeLokasiIdInput" value="">
+                        <input type="hidden" name="lokasi_custom_kecamatan" id="homeLokasiCustomKecamatan" value="">
+                        <input type="hidden" name="lokasi_custom_kota" id="homeLokasiCustomKota" value="">
+
+                        <div id="homeLokasiTrigger" onclick="toggleHomeLokasiDropdown()"
+                             class="flex items-center justify-between gap-1.5 cursor-pointer select-none">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                                <span id="homeLokasiTriggerText" class="text-xs sm:text-sm text-slate-800 font-semibold truncate">Semua Wilayah</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200" id="homeLokasiChevron"></i>
+                        </div>
+
+                        <div id="homeLokasiDropdown" class="hidden absolute right-0 sm:left-0 top-full mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-2 space-y-1 text-left">
+                            <div class="relative mb-1">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="homeLokasiSearchInput" placeholder="Cari kecamatan / kota..."
+                                       class="w-full text-xs pl-8 pr-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+                                       onclick="event.stopPropagation()" oninput="filterHomeLokasiOptions(this.value)">
+                            </div>
+
+                            <div class="max-h-48 overflow-y-auto space-y-0.5 pr-0.5">
+                                <div class="home-lokasi-option px-3 py-2 rounded-xl text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer flex items-center justify-between transition bg-emerald-50 text-emerald-700 font-bold"
+                                     data-id=""
+                                     data-name="semua wilayah kecamatan"
+                                     onclick="selectHomeLokasi('', 'Semua Wilayah')">
+                                    <span>Semua Wilayah / Kecamatan</span>
+                                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 check-icon"></i>
+                                </div>
+
                                 @foreach($lokasis as $lok)
-                                    <option value="{{ $lok->id }}">{{ $lok->kecamatan }}</option>
+                                    <div class="home-lokasi-option px-3 py-2 rounded-xl text-xs text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer flex items-center justify-between transition"
+                                         data-id="{{ $lok->id }}"
+                                         data-name="{{ strtolower($lok->kecamatan . ' ' . $lok->kota) }}"
+                                         onclick="selectHomeLokasi('{{ $lok->id }}', '{{ addslashes($lok->kecamatan . ', ' . $lok->kota) }}')">
+                                        <span>{{ $lok->kecamatan }}, {{ $lok->kota }}</span>
+                                        <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 hidden check-icon"></i>
+                                    </div>
                                 @endforeach
-                            </select>
+                                <div id="homeLokasiNoMatch" class="hidden px-3 py-2 text-xs text-slate-400 text-center italic">
+                                    Wilayah tidak ditemukan dalam daftar
+                                </div>
+                            </div>
+
+                            <div class="px-3 py-2.5 rounded-xl text-xs font-semibold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 cursor-pointer flex items-center justify-between border-t border-slate-100 mt-1 transition"
+                                 onclick="selectHomeLokasiOtherMaps()">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="map" class="w-4 h-4 text-indigo-600"></i>
+                                    <span>Other (Pilih Lewat Maps)</span>
+                                </div>
+                                <span class="text-[10px] bg-indigo-200 text-indigo-800 px-1.5 py-0.5 rounded-md font-bold">Maps</span>
+                            </div>
                         </div>
                     </div>
 
@@ -353,4 +405,99 @@
         </div>
     </div>
 </div>
+
+@include('components.location-picker-modal')
+
+<script>
+document.addEventListener('click', function(e) {
+    const dropdown = document.getElementById('homeLokasiDropdown');
+    const trigger = document.getElementById('homeLokasiTrigger');
+    if (dropdown && trigger && !dropdown.contains(e.target) && !trigger.contains(e.target)) {
+        dropdown.classList.add('hidden');
+        document.getElementById('homeLokasiChevron')?.classList.remove('rotate-180');
+    }
+});
+
+function toggleHomeLokasiDropdown() {
+    const dropdown = document.getElementById('homeLokasiDropdown');
+    const chevron = document.getElementById('homeLokasiChevron');
+    dropdown.classList.toggle('hidden');
+    if (!dropdown.classList.contains('hidden')) {
+        chevron?.classList.add('rotate-180');
+        const searchInput = document.getElementById('homeLokasiSearchInput');
+        if (searchInput) setTimeout(() => searchInput.focus(), 50);
+    } else {
+        chevron?.classList.remove('rotate-180');
+    }
+}
+
+function filterHomeLokasiOptions(query) {
+    const q = query.trim().toLowerCase();
+    const options = document.querySelectorAll('.home-lokasi-option');
+    let hasMatch = false;
+
+    options.forEach(opt => {
+        const name = opt.dataset.name || '';
+        if (name.includes(q)) {
+            opt.classList.remove('hidden');
+            hasMatch = true;
+        } else {
+            opt.classList.add('hidden');
+        }
+    });
+
+    const noMatch = document.getElementById('homeLokasiNoMatch');
+    if (noMatch) {
+        noMatch.classList.toggle('hidden', hasMatch || q === '');
+    }
+}
+
+function selectHomeLokasi(id, label) {
+    document.getElementById('homeLokasiIdInput').value = id;
+    document.getElementById('homeLokasiTriggerText').textContent = label;
+    document.getElementById('homeLokasiCustomKecamatan').value = '';
+    document.getElementById('homeLokasiCustomKota').value = '';
+
+    document.querySelectorAll('.home-lokasi-option').forEach(opt => {
+        const check = opt.querySelector('.check-icon');
+        if (opt.dataset.id === id) {
+            opt.classList.add('bg-emerald-50', 'text-emerald-700', 'font-bold');
+            if (check) check.classList.remove('hidden');
+        } else {
+            opt.classList.remove('bg-emerald-50', 'text-emerald-700', 'font-bold');
+            if (check) check.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('homeLokasiDropdown').classList.add('hidden');
+    document.getElementById('homeLokasiChevron')?.classList.remove('rotate-180');
+}
+
+function selectHomeLokasiOtherMaps() {
+    document.getElementById('homeLokasiDropdown').classList.add('hidden');
+    document.getElementById('homeLokasiChevron')?.classList.remove('rotate-180');
+    openHomeLocationMap();
+}
+
+function openHomeLocationMap() {
+    openSharedLocationMapModal({
+        title: 'Pilih Titik Lokasi Penyewaan Barang',
+        onApply: function(loc) {
+            const kec = loc.kecamatan || 'Wilayah Peta';
+            const kota = loc.kota || 'Makassar';
+
+            document.getElementById('homeLokasiIdInput').value = 'other';
+            document.getElementById('homeLokasiCustomKecamatan').value = kec;
+            document.getElementById('homeLokasiCustomKota').value = kota;
+            document.getElementById('homeLokasiTriggerText').textContent = `📍 ${kec}, ${kota}`;
+
+            document.querySelectorAll('.home-lokasi-option').forEach(opt => {
+                opt.classList.remove('bg-emerald-50', 'text-emerald-700', 'font-bold');
+                const check = opt.querySelector('.check-icon');
+                if (check) check.classList.add('hidden');
+            });
+        }
+    });
+}
+</script>
 @endsection

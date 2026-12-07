@@ -102,6 +102,40 @@ class Booking extends Model
             && Carbon::now()->greaterThan($this->expires_at_payment);
     }
 
+    /**
+     * Pengingat batas pengembalian untuk booking yang sedang berjalan.
+     * state: 'soon' (mendekati batas), 'today' (hari terakhir), 'overdue' (lewat batas, ada denda berjalan).
+     * Mengembalikan null bila belum perlu peringatan.
+     */
+    public function returnReminder(): ?array
+    {
+        if (! in_array($this->status, ['DIBAYAR', 'AKTIF'], true) || ! $this->tanggal_selesai) {
+            return null;
+        }
+
+        $tz = config('browly.zona_waktu', 'Asia/Makassar');
+        $today = Carbon::now($tz)->startOfDay();
+        $end = Carbon::parse($this->tanggal_selesai->toDateString(), $tz)->startOfDay();
+        $daysLeft = (int) round($today->diffInDays($end, false)); // negatif = sudah lewat
+        $perDay = (int) config('browly.denda_keterlambatan_per_hari', 20000);
+        $warnDays = (int) config('browly.peringatan_pengembalian_hari', 1);
+
+        $base = ['end' => $end, 'fine_per_day' => $perDay];
+
+        if ($daysLeft < 0) {
+            $late = -$daysLeft;
+            return $base + ['state' => 'overdue', 'late_days' => $late, 'fine' => $late * $perDay];
+        }
+        if ($daysLeft === 0) {
+            return $base + ['state' => 'today', 'days_left' => 0];
+        }
+        if ($daysLeft <= $warnDays) {
+            return $base + ['state' => 'soon', 'days_left' => $daysLeft];
+        }
+
+        return null;
+    }
+
     public function isChatActive(): bool
     {
         return in_array($this->status, ['DIBAYAR', 'AKTIF', 'DIKEMBALIKAN', 'SELESAI']);

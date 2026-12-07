@@ -34,7 +34,19 @@ class BarangController extends Controller
             });
         }
 
-        if ($request->filled('lokasi_id')) {
+        // Filter Lokasi: mendukung pilihan daftar (lokasi_id) maupun pilihan dari Peta/Maps
+        if ($request->input('lokasi_id') === 'other' || $request->filled('lokasi_custom_kecamatan')) {
+            $kec = trim((string) $request->input('lokasi_custom_kecamatan'));
+            $kota = trim((string) $request->input('lokasi_custom_kota'));
+            if ($kec !== '') {
+                $query->whereHas('lokasi', function ($q) use ($kec, $kota) {
+                    $q->where('kecamatan', 'like', "%{$kec}%");
+                    if ($kota !== '' && strtolower($kota) !== 'makassar') {
+                        $q->orWhere('kota', 'like', "%{$kota}%");
+                    }
+                });
+            }
+        } elseif ($request->filled('lokasi_id')) {
             $query->where('lokasi_id', $request->lokasi_id);
         } elseif ($request->filled('kota')) {
             $query->whereHas('lokasi', function ($q) use ($request) {
@@ -109,7 +121,47 @@ class BarangController extends Controller
                 ->get();
         }
 
-        return view('barangs.show', compact('barang', 'activeBookings', 'blockedDates', 'similarBarangs', 'ownerStats', 'ownerBookings'));
+        $calendarData = $this->buildCalendarData($barang);
+
+        return view('barangs.show', compact('barang', 'activeBookings', 'blockedDates', 'similarBarangs', 'ownerStats', 'ownerBookings', 'calendarData'));
+    }
+
+    /**
+     * Data kalender ketersediaan (dipanggil berkala oleh halaman detail agar warna tanggal selalu terbaru).
+     */
+    public function calendarData(Barang $barang): JsonResponse
+    {
+        return response()->json($this->buildCalendarData($barang))
+            ->header('Cache-Control', 'no-store');
+    }
+
+    private function buildCalendarData(Barang $barang): array
+    {
+        $bookings = $barang->bookings()
+            ->whereIn('status', ['MENUNGGU_PERSETUJUAN', 'DISETUJUI', 'MENUNGGU_PEMBAYARAN', 'DIBAYAR', 'AKTIF'])
+            ->get(['tanggal_mulai', 'tanggal_selesai', 'status'])
+            ->map(fn ($b) => [
+                'start' => $b->tanggal_mulai->toDateString(),
+                'end' => $b->tanggal_selesai->toDateString(),
+                // rented = sudah dibayar / sedang berjalan, pending = masih menunggu persetujuan/pembayaran
+                'type' => in_array($b->status, ['DIBAYAR', 'AKTIF']) ? 'rented' : 'pending',
+            ])->values();
+
+        $blocked = $barang->blockedDates()
+            ->get(['start_date', 'end_date'])
+            ->map(fn ($d) => [
+                'start' => \Carbon\Carbon::parse($d->start_date)->toDateString(),
+                'end' => \Carbon\Carbon::parse($d->end_date)->toDateString(),
+            ])->values();
+
+        return [
+            'today' => now()->toDateString(),
+            'days' => 42,
+            'max_days' => \App\Services\BookingService::MAX_DURASI_HARI,
+            'item_available' => $barang->status === 'tersedia',
+            'bookings' => $bookings,
+            'blocked' => $blocked,
+        ];
     }
 
     public function checkAvailability(Request $request, Barang $barang): JsonResponse
@@ -143,10 +195,9 @@ class BarangController extends Controller
             'biaya_sewa' => $biayaSewa,
             'ongkir' => $ongkir,
             'total_biaya' => $totalBiaya,
-            'biaya_sewa_formatted' => 'Rp' . number_format($biayaSewa, 0, ',', '.'),
-            'ongkir_formatted' => 'Rp' . number_format($ongkir, 0, ',', '.'),
-            'total_biaya_formatted' => 'Rp' . number_format($totalBiaya, 0, ',', '.'),
+            'biaya_sewa_formatted' => 'Rp'.number_format($biayaSewa, 0, ',', '.'),
+            'ongkir_formatted' => 'Rp'.number_format($ongkir, 0, ',', '.'),
+            'total_biaya_formatted' => 'Rp'.number_format($totalBiaya, 0, ',', '.'),
         ]);
     }
 }
-

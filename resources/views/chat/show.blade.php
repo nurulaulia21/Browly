@@ -48,17 +48,17 @@
         </div>
 
         <!-- Messages Stream -->
-        <div id="messageStream" class="flex-grow p-4 sm:p-6 overflow-y-auto space-y-4 bg-slate-50/60">
+        <div id="messageStream" class="flex-grow min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4 bg-slate-50/60" style="overscroll-behavior:contain;">
             @forelse($messages as $msg)
                 @php
                     $isMe = $msg->sender_id === auth()->id();
                 @endphp
-                <div class="flex flex-col {{ $isMe ? 'items-end' : 'items-start' }}">
+                <div class="flex flex-col {{ $isMe ? 'items-end' : 'items-start' }}" data-msg-id="{{ $msg->id }}">
                     <div class="max-w-xs sm:max-w-md px-4 py-3 rounded-2xl shadow-xs text-xs sm:text-sm {{ $isMe ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-br-2xs' : 'bg-white text-slate-800 border border-slate-200/90 rounded-bl-2xs' }}">
                         <p class="leading-relaxed whitespace-pre-wrap font-normal">{{ $msg->pesan }}</p>
                     </div>
                     <div class="text-[10px] text-slate-400 mt-1 flex items-center gap-1 font-medium px-1">
-                        <span>{{ $msg->created_at->format('H:i') }}</span>
+                        <span>{{ $msg->created_at->copy()->timezone(config('browly.zona_waktu', 'Asia/Makassar'))->format('H:i') }}</span>
                         @if($isMe)
                             <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-500"></i>
                         @endif
@@ -75,14 +75,21 @@
             @endforelse
         </div>
 
+        <div style="position:relative;height:0;">
+            <button type="button" id="newMsgPill" class="hidden"
+                    style="position:absolute;right:1rem;bottom:.75rem;z-index:5;padding:.4rem .8rem;border-radius:9999px;background:#059669;color:#fff;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(5,150,105,.35);cursor:pointer;">
+                Pesan baru ↓
+            </button>
+        </div>
+
         <!-- Chat Input Bar -->
         <div class="p-3 sm:p-4 bg-white border-t border-slate-200/80">
-            <form action="{{ route('chat.send', $booking->booking_code) }}" method="POST" class="flex items-center gap-2">
+            <form id="chatForm" action="{{ route('chat.send', $booking->booking_code) }}" method="POST" class="flex items-center gap-2">
                 @csrf
-                <input type="text" name="pesan" required autocomplete="off"
+                <input type="text" id="chatInput" name="pesan" required autocomplete="off" maxlength="1000"
                        placeholder="Ketik pesan untuk koordinasi serah terima..."
                        class="flex-grow text-xs sm:text-sm px-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 focus:bg-white font-medium transition duration-150">
-                <button type="submit"
+                <button type="submit" id="chatSendBtn"
                         class="px-5 sm:px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-600/25 transition-all duration-200 flex items-center gap-1.5 shrink-0 hover:-translate-y-0.5">
                     <i data-lucide="send" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Kirim</span>
@@ -94,10 +101,167 @@
 
 @push('scripts')
 <script>
+(function () {
     const stream = document.getElementById('messageStream');
-    if (stream) {
-        stream.scrollTop = stream.scrollHeight;
+    const form = document.getElementById('chatForm');
+    const input = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('chatSendBtn');
+    const pill = document.getElementById('newMsgPill');
+    const MESSAGES_URL = @json(route('chat.messages', $booking->booking_code));
+    const csrf = form.querySelector('input[name="_token"]').value;
+
+    const seen = new Set();
+    let lastId = 0;
+    stream.querySelectorAll('[data-msg-id]').forEach(el => {
+        const id = parseInt(el.dataset.msgId, 10);
+        seen.add(id);
+        if (id > lastId) lastId = id;
+    });
+
+    // ---------- scroll ----------
+    const nearBottom = () => stream.scrollHeight - stream.scrollTop - stream.clientHeight < 140;
+    function scrollToBottom(smooth) {
+        stream.scrollTo({ top: stream.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+        pill.classList.add('hidden');
     }
+    scrollToBottom(false);
+    stream.addEventListener('scroll', () => { if (nearBottom()) pill.classList.add('hidden'); });
+    pill.addEventListener('click', () => { scrollToBottom(true); input.focus(); });
+
+    // ---------- bangun gelembung pesan ----------
+    function removeEmptyState() {
+        stream.querySelectorAll('.chat-empty').forEach(el => el.remove());
+    }
+    const emptyEl = stream.querySelector('.text-center.py-16');
+    if (emptyEl) emptyEl.classList.add('chat-empty');
+
+    function bubble(m, pending) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col ' + (m.mine ? 'items-end' : 'items-start');
+        if (m.id) wrap.dataset.msgId = m.id;
+
+        const box = document.createElement('div');
+        box.className = 'max-w-xs sm:max-w-md px-4 py-3 rounded-2xl shadow-xs text-xs sm:text-sm ' + (m.mine
+            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-br-2xs'
+            : 'bg-white text-slate-800 border border-slate-200/90 rounded-bl-2xs');
+        if (pending) box.style.opacity = '.7';
+        const p = document.createElement('p');
+        p.className = 'leading-relaxed whitespace-pre-wrap font-normal';
+        p.textContent = m.pesan;               // textContent: aman dari XSS
+        box.appendChild(p);
+
+        const meta = document.createElement('div');
+        meta.className = 'text-[10px] text-slate-400 mt-1 flex items-center gap-1 font-medium px-1';
+        const t = document.createElement('span');
+        t.className = 'chat-time';
+        t.textContent = pending ? 'Mengirim...' : m.time;
+        meta.appendChild(t);
+        if (m.mine && !pending) {
+            const i = document.createElement('i');
+            i.setAttribute('data-lucide', 'check-check');
+            i.className = 'w-3.5 h-3.5 text-emerald-500';
+            meta.appendChild(i);
+        }
+
+        wrap.appendChild(box);
+        wrap.appendChild(meta);
+        return wrap;
+    }
+
+    function addMessages(list) {
+        const stick = nearBottom();
+        let added = 0, fromOther = 0;
+        list.forEach(m => {
+            if (seen.has(m.id)) return;
+            seen.add(m.id);
+            if (m.id > lastId) lastId = m.id;
+            removeEmptyState();
+            stream.appendChild(bubble(m, false));
+            added++;
+            if (!m.mine) fromOther++;
+        });
+        if (!added) return;
+        if (window.lucide) lucide.createIcons();
+        if (stick || fromOther === 0) scrollToBottom(true); else pill.classList.remove('hidden');
+    }
+
+    // ---------- kirim pesan tanpa reload, kursor tetap di kolom ketik ----------
+    // Klik tombol Kirim tidak boleh mencuri fokus dari kolom ketik (penting juga di HP agar keyboard tetap terbuka)
+    sendBtn.addEventListener('mousedown', e => e.preventDefault());
+    sendBtn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    sendBtn.addEventListener('touchend', e => { e.preventDefault(); form.requestSubmit(); });
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) { input.value = ''; input.focus(); return; }
+
+        input.value = '';
+        input.focus();
+
+        removeEmptyState();
+        const temp = bubble({ mine: true, pesan: text }, true);
+        stream.appendChild(temp);
+        scrollToBottom(true);
+
+        try {
+            const fd = new FormData();
+            fd.append('_token', csrf);
+            fd.append('pesan', text);
+            const res = await fetch(form.action, {
+                method: 'POST',
+                body: fd,
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const m = data.message;
+
+            if (seen.has(m.id)) {
+                temp.remove();                   // sudah masuk lewat polling
+            } else {
+                seen.add(m.id);
+                if (m.id > lastId) lastId = m.id;
+                const real = bubble(m, false);
+                temp.replaceWith(real);
+                if (window.lucide) lucide.createIcons();
+            }
+        } catch (err) {
+            const box = temp.firstChild;
+            box.style.opacity = '1';
+            box.style.background = '#e11d48';
+            temp.querySelector('.chat-time').textContent = 'Gagal terkirim, ketuk untuk kirim ulang';
+            temp.querySelector('.chat-time').style.color = '#e11d48';
+            temp.style.cursor = 'pointer';
+            temp.addEventListener('click', function retry() {
+                temp.removeEventListener('click', retry);
+                temp.remove();
+                input.value = text;
+                form.requestSubmit();
+            });
+        }
+        input.focus();
+    });
+
+    // Enter mengirim (sudah bawaan form), fokus awal di kolom ketik pada layar lebar
+    if (window.innerWidth >= 768) input.focus();
+
+    // ---------- pesan masuk langsung (polling ringan) ----------
+    let polling = false;
+    async function poll() {
+        if (polling || document.hidden) return;
+        polling = true;
+        try {
+            const res = await fetch(MESSAGES_URL + '?after=' + lastId, { headers: { 'Accept': 'application/json' } });
+            if (res.ok) addMessages((await res.json()).messages || []);
+        } catch (e) { /* coba lagi pada putaran berikutnya */ }
+        polling = false;
+    }
+    setInterval(poll, 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+    if (window.lucide) lucide.createIcons();
+})();
 </script>
 @endpush
 @endsection

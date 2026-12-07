@@ -124,6 +124,8 @@
                     <input type="hidden" name="lokasi_id" id="lokasiIdInput" value="{{ old('lokasi_id', $barang->lokasi_id) }}" required>
                     <input type="hidden" name="lokasi_custom_kecamatan" id="lokasiCustomKecamatan" value="{{ old('lokasi_custom_kecamatan') }}">
                     <input type="hidden" name="lokasi_custom_kota" id="lokasiCustomKota" value="{{ old('lokasi_custom_kota') }}">
+                    <input type="hidden" name="latitude" id="lokasiLatInput" value="{{ old('latitude', $barang->latitude) }}">
+                    <input type="hidden" name="longitude" id="lokasiLngInput" value="{{ old('longitude', $barang->longitude) }}">
 
                     <!-- Wrapper Khusus Combobox (Relative agar popup dropdown menempel persis di bawah trigger) -->
                     <div class="relative">
@@ -316,17 +318,6 @@
                     </select>
                 </div>
 
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Tarif Pengantaran Per KM (Rp)</label>
-                    <div class="flex items-center rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-emerald-500 max-w-sm">
-                        <span class="px-3 py-2.5 bg-slate-100 text-xs font-bold text-slate-600 border-r border-slate-200">Rp</span>
-                        <input type="text" inputmode="numeric" name="tarif_pengantaran_per_km" id="tarifPengantaranInput"
-                               value="{{ number_format((int) str_replace('.', '', (string) old('tarif_pengantaran_per_km', $barang->tarif_pengantaran_per_km)), 0, ',', '.') }}"
-                               placeholder="5.000"
-                               class="format-rupiah w-full text-xs px-3 py-2.5 focus:outline-none font-medium bg-transparent">
-                    </div>
-                    <p class="text-[10px] text-slate-400 mt-1">Dihitung otomatis saat penyewa memilih opsi 'Diantar'. Format titik (.) muncul otomatis.</p>
-                </div>
             </div>
         </div>
 
@@ -728,7 +719,7 @@ function filterLokasiOptions(query) {
     }
 }
 
-function selectLokasi(id, label) {
+function selectLokasi(id, label, keepCoords = false) {
     const input = document.getElementById('lokasiIdInput');
     const triggerText = document.getElementById('lokasiTriggerText');
     const triggerDetail = document.getElementById('lokasiTriggerDetail');
@@ -745,6 +736,11 @@ function selectLokasi(id, label) {
 
     document.getElementById('lokasiCustomKecamatan').value = '';
     document.getElementById('lokasiCustomKota').value = '';
+    if (!keepCoords) {
+        // Pilih dari daftar: titik presisi tidak ada, jarak dihitung dari pusat kecamatan
+        document.getElementById('lokasiLatInput').value = '';
+        document.getElementById('lokasiLngInput').value = '';
+    }
 
     document.querySelectorAll('.lokasi-option').forEach(opt => {
         const check = opt.querySelector('.check-icon');
@@ -945,6 +941,8 @@ function applySelectedMapLocation() {
     document.getElementById('lokasiIdInput').value = 'other';
     document.getElementById('lokasiCustomKecamatan').value = kec;
     document.getElementById('lokasiCustomKota').value = kota;
+    document.getElementById('lokasiLatInput').value = detectedLocation.lat;
+    document.getElementById('lokasiLngInput').value = detectedLocation.lng;
 
     const triggerText = document.getElementById('lokasiTriggerText');
     const triggerDetail = document.getElementById('lokasiTriggerDetail');
@@ -1039,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', function() {
     } else if (currentLokId) {
         const opt = document.querySelector(`.lokasi-option[data-id="${currentLokId}"]`);
         if (opt) {
-            selectLokasi(currentLokId, opt.querySelector('span').textContent);
+            selectLokasi(currentLokId, opt.querySelector('span').textContent, true);
         }
     }
 });

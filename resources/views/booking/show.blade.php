@@ -106,6 +106,8 @@
         }
     @endphp
 
+    <x-return-alert :booking="$booking" :viewer="$isPemilik && ! $isPenyewa ? 'pemilik' : 'penyewa'" />
+
     @if($isPemilik && $booking->status === 'MENUNGGU_PERSETUJUAN')
         <div class="bg-gradient-to-r from-amber-500/10 via-amber-50 to-amber-100/50 p-6 rounded-3xl border border-amber-300 shadow-xs mb-8">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -195,10 +197,11 @@
                 </div>
 
                 <div>
-                    <a href="{{ route('chat.show', $booking->booking_code) }}"
+                    <a href="{{ route('chat.show', $booking->booking_code) }}" style="position:relative;"
                        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition">
                         <i data-lucide="message-circle" class="w-4 h-4"></i>
                         Buka Ruang Chat Transaksi
+                        <x-chat-badge :booking="$booking" />
                     </a>
                 </div>
             </div>
@@ -262,12 +265,16 @@
         </div>
     @endif
 
+    @if($isPenyewa && ! $isPemilik)
+        <x-denda-info :booking="$booking" viewer="penyewa" />
+    @endif
+
     @if($isPemilik && $booking->status === 'DIKEMBALIKAN')
         <div class="bg-purple-50 p-6 rounded-3xl border border-purple-200 shadow-xs mb-8">
             <h3 class="text-base font-bold text-slate-900 mb-1">Penyewa Telah Mengembalikan Barang</h3>
             <p class="text-xs text-slate-600 mb-4">
                 Kondisi yang dilaporkan penyewa: <strong>{{ str_replace('_', ' ', strtoupper($booking->pengembalian->kondisi_barang ?? 'sesuai')) }}</strong>.
-                Keterlambatan: <strong>{{ $booking->pengembalian->hari_keterlambatan ?? 0 }} hari</strong>.
+                Keterlambatan: <strong>{{ $booking->pengembalian ? ($booking->pengembalian->lateDays() > 0 ? $booking->pengembalian->lateDays() . ' hari' : 'tepat waktu') : '-' }}</strong>.
             </p>
 
             <form action="{{ route('pengembalian.confirm', $booking->id) }}" method="POST" class="space-y-4 max-w-xl">
@@ -285,12 +292,12 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Denda Keterlambatan (Rp)</label>
                         @php
-                            $suggestedLateFee = ($booking->pengembalian->hari_keterlambatan ?? 0) * 20000;
+                            $suggestedLateFee = $booking->pengembalian ? $booking->pengembalian->lateFine() : 0;
                         @endphp
                         <input type="number" name="denda_keterlambatan" value="{{ $suggestedLateFee }}" min="0"
                                placeholder="Rp0"
                                class="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500">
-                        <span class="text-[10px] text-slate-400">Contoh standar: Rp20.000 / hari</span>
+                        <span class="text-[10px] text-slate-400">Otomatis: {{ $booking->pengembalian ? $booking->pengembalian->lateDays() : 0 }} hari × Rp{{ number_format(\App\Models\Pengembalian::dendaPerHari(), 0, ',', '.') }} (dapat diubah)</span>
                     </div>
 
                     <div>
@@ -427,6 +434,30 @@
                     <span class="text-emerald-600 font-extrabold text-base">Rp{{ number_format($booking->total_biaya, 0, ',', '.') }}</span>
                 </div>
             </div>
+
+            @if(auth()->id() === $booking->pemilik_id && ! in_array($booking->status, ['MENUNGGU_PERSETUJUAN', 'DITOLAK', 'DIBATALKAN'], true))
+                @php
+                    $keu = app(\App\Services\KeuanganService::class);
+                    $uangSelesai = (bool) $booking->dana_diselesaikan_at;
+                    [$komisiB, $netoB] = $uangSelesai ? [(int) $booking->komisi_nominal, (int) $booking->pendapatan_pemilik] : $keu->bagiHasil((int) $booking->total_biaya);
+                    $persenB = $uangSelesai ? (float) $booking->komisi_persen : $keu->komisiPersen();
+                    $persenTeksB = rtrim(rtrim(number_format($persenB, 2, ',', ''), '0'), ',');
+                    $tunaiB = $booking->metode_pembayaran !== 'qris';
+                @endphp
+                <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs space-y-1.5">
+                    <div class="font-bold text-indigo-900 flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5"></i> Bagi hasil Browly{{ $uangSelesai ? '' : ' (perkiraan)' }}</div>
+                    <div class="flex justify-between text-slate-600"><span>Komisi Browly ({{ $persenTeksB }}%)</span><span class="font-semibold text-rose-600">-{{ \App\Support\Rupiah::format($komisiB) }}</span></div>
+                    <div class="flex justify-between font-bold text-slate-900"><span>Pendapatan bersih Anda</span><span class="text-emerald-600">{{ \App\Support\Rupiah::format($netoB) }}</span></div>
+                    <p class="text-[10px] text-slate-500 leading-relaxed">
+                        @if($uangSelesai)
+                            {{ $tunaiB ? 'Uang tunai sudah Anda terima langsung. Komisi Browly sudah dipotong dari saldo Anda.' : 'Pendapatan bersih sudah masuk ke saldo Anda.' }}
+                            <a href="{{ route('pemilik.keuangan.index') }}" class="font-bold text-indigo-700 underline">Lihat keuangan</a>
+                        @else
+                            {{ $tunaiB ? 'Anda menerima tunai langsung dari penyewa. Komisi Browly dipotong dari saldo Anda saat transaksi selesai.' : 'Dana QRIS ditahan Browly dan masuk ke saldo Anda saat transaksi selesai.' }}
+                        @endif
+                    </p>
+                </div>
+            @endif
 
             <div class="pt-4 border-t border-slate-100">
                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Status Pembayaran</span>

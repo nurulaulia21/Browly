@@ -67,6 +67,18 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        // Lokasi dari Maps ("Other"): simpan sebagai wilayah baru (atau pakai yang sudah ada)
+        if ($request->input('lokasi_id') === 'other' || ($request->filled('lokasi_custom_kecamatan') && $request->filled('lokasi_custom_kota'))) {
+            $customKecamatan = trim((string) $request->input('lokasi_custom_kecamatan'));
+            $customKota = trim((string) $request->input('lokasi_custom_kota'));
+            if ($customKecamatan !== '' && $customKota !== '') {
+                $lokasi = Lokasi::firstOrCreate(
+                    ['kota' => $customKota, 'kecamatan' => $customKecamatan]
+                );
+                $request->merge(['lokasi_id' => $lokasi->id]);
+            }
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
@@ -75,6 +87,8 @@ class AuthController extends Controller
             'alamat_lengkap' => ['nullable', 'string', 'max:500'],
             'password' => ['required', 'string', Password::defaults(), 'confirmed'],
         ], [
+            'lokasi_id.required' => 'Wilayah domisili wajib dipilih.',
+            'lokasi_id.exists' => 'Wilayah domisili tidak valid, silakan pilih dari daftar atau tentukan lewat peta.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.letters' => 'Password harus mengandung huruf.',
             'password.numbers' => 'Password harus mengandung angka.',

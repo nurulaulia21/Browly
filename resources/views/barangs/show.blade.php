@@ -28,9 +28,9 @@
         </nav>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 split-scroll">
         <!-- Main Left Column: Image, Info, Calendar, Reviews -->
-        <div class="lg:col-span-7 space-y-6">
+        <div class="lg:col-span-7 space-y-6 split-col">
             <!-- Product Photo -->
             <div class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-sm relative aspect-4/3 sm:aspect-16/10 group">
                 <img src="{{ $barang->foto }}" alt="{{ $barang->nama_barang }}"
@@ -158,66 +158,27 @@
                         <span class="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block"></span>
                         <span>Dipakai Pemilik</span>
                     </div>
+                    <div class="flex items-center gap-1.5 text-slate-700">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span>
+                        <span>Pilihan Anda</span>
+                    </div>
                 </div>
 
-                @php
-                    $today = \Carbon\Carbon::today();
-                @endphp
-                <div class="grid grid-cols-7 gap-2 text-center text-xs">
-                    @foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $dayName)
-                        <div class="font-bold text-slate-400 py-1 uppercase text-[10px] tracking-wider">{{ $dayName }}</div>
-                    @endforeach
+                <p class="text-[11px] text-slate-500 mb-3 flex items-center gap-1.5">
+                    <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-indigo-500"></i>
+                    <span>Klik tanggal mulai, lalu klik tanggal selesai untuk memilih jadwal sewa langsung dari kalender.</span>
+                </p>
 
-                    {{-- Sel kosong agar tanggal pertama jatuh tepat di kolom harinya (Senin = kolom 1) --}}
-                    @for ($k = 0; $k < $today->dayOfWeekIso - 1; $k++)
-                        <div aria-hidden="true"></div>
-                    @endfor
+                <div id="availabilityCalendar" class="grid grid-cols-7 gap-2 text-center text-xs" aria-label="Kalender ketersediaan"></div>
 
-                    @for ($i = 0; $i < 28; $i++)
-                        @php
-                            $currentDate = $today->copy()->addDays($i);
-                            $dateStr = $currentDate->toDateString();
-
-                            $isBlocked = $barang->blockedDates->contains(function ($item) use ($dateStr) {
-                                return $dateStr >= $item->start_date && $dateStr <= $item->end_date;
-                            });
-
-                            $activeBooking = $activeBookings->first(function ($b) use ($dateStr) {
-                                return $dateStr >= $b->tanggal_mulai && $dateStr <= $b->tanggal_selesai;
-                            });
-
-                            $statusColor = 'bg-emerald-50/80 text-emerald-900 border-emerald-200/80 hover:bg-emerald-100/80';
-                            $dotColor = 'bg-emerald-500';
-                            $titleText = 'Tersedia untuk disewa';
-
-                            if ($isBlocked) {
-                                $statusColor = 'bg-slate-900 text-white border-slate-900';
-                                $dotColor = 'bg-slate-400';
-                                $titleText = 'Tidak tersedia (Digunakan Pemilik)';
-                            } elseif ($activeBooking) {
-                                if (in_array($activeBooking->status, ['DIBAYAR', 'AKTIF'])) {
-                                    $statusColor = 'bg-rose-50 text-rose-800 border-rose-200';
-                                    $dotColor = 'bg-rose-500';
-                                    $titleText = 'Sedang disewa';
-                                } else {
-                                    $statusColor = 'bg-amber-50 text-amber-800 border-amber-200';
-                                    $dotColor = 'bg-amber-400';
-                                    $titleText = 'Menunggu persetujuan / konfirmasi';
-                                }
-                            }
-                        @endphp
-
-                        <div title="{{ $dateStr }}: {{ $titleText }}"
-                             class="p-2.5 rounded-2xl border flex flex-col items-center justify-between {{ $statusColor }} transition-all duration-200 hover:scale-105 shadow-2xs">
-                            <span class="text-[9px] uppercase font-bold opacity-60">{{ $currentDate->format('M') }}</span>
-                            <span class="font-extrabold text-sm my-0.5">{{ $currentDate->format('d') }}</span>
-                            <span class="w-1.5 h-1.5 rounded-full {{ $dotColor }}"></span>
-                        </div>
-                    @endfor
+                <div id="calendarSelectionInfo" class="mt-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-900 font-semibold flex items-center gap-2">
+                    <i data-lucide="calendar-check" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                    <span id="calendarSelectionText">Belum ada tanggal dipilih.</span>
                 </div>
+                <p id="calendarMessage" class="hidden mt-2 text-[11px] font-semibold text-amber-700" role="status"></p>
 
                 <p class="text-[11px] text-slate-400 mt-5 text-center font-normal">
-                    *Jadwal tanggal sewa saling mengunci secara real-time untuk menjamin kenyamanan Anda.
+                    *Warna tanggal diperbarui otomatis setiap beberapa detik, dan jadwal saling mengunci untuk mencegah double booking.
                 </p>
             </div>
 
@@ -268,7 +229,7 @@
         </div>
 
         <!-- Sticky Booking Box (Right Column) -->
-        <div class="lg:col-span-5">
+        <div class="lg:col-span-5 split-col">
             <div class="bg-white/95 backdrop-blur-xl p-6 sm:p-7 rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 sticky top-24">
                 <!-- Price Display Header -->
                 <div class="pb-5 border-b border-slate-100 mb-6">
@@ -683,6 +644,179 @@
         if (startInput) startInput.addEventListener('change', calculateCost);
         if (endInput) endInput.addEventListener('change', calculateCost);
     });
+</script>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    const CAL_URL = @json(route('barangs.calendar', $barang->id));
+    let cal = @json($calendarData);
+
+    const grid = document.getElementById('availabilityCalendar');
+    if (!grid) return;
+    const selText = document.getElementById('calendarSelectionText');
+    const msgEl = document.getElementById('calendarMessage');
+
+    let selStart = null, selEnd = null, picking = false, msgTimer = null;
+
+    // ---------- util tanggal (UTC agar bebas zona waktu) ----------
+    const toDate = s => new Date(s + 'T00:00:00Z');
+    const fmt = d => d.toISOString().slice(0, 10);
+    const addDays = (s, n) => fmt(new Date(toDate(s).getTime() + n * 86400000));
+    const diffDays = (a, b) => Math.round((toDate(b) - toDate(a)) / 86400000);
+    const monthShort = s => toDate(s).toLocaleDateString('id-ID', { month: 'short', timeZone: 'UTC' });
+    const longFmt = s => toDate(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const inRange = (d, r) => d >= r.start && d <= r.end;
+
+    // ---------- status tanggal ----------
+    function statusOf(d) {
+        if (cal.blocked.some(r => inRange(d, r))) return 'blocked';
+        if (cal.bookings.some(r => r.type === 'rented' && inRange(d, r))) return 'rented';
+        if (cal.bookings.some(r => r.type === 'pending' && inRange(d, r))) return 'pending';
+        return 'free';
+    }
+    const isFree = d => cal.item_available && statusOf(d) === 'free';
+
+    function rangeIsFree(a, b) {
+        for (let d = a; d <= b; d = addDays(d, 1)) if (!isFree(d)) return false;
+        return true;
+    }
+
+    const STYLE = {
+        free:    { box: 'bg-emerald-50/80 text-emerald-900 border-emerald-200/80 hover:bg-emerald-100 hover:scale-105 cursor-pointer', dot: 'bg-emerald-500', label: 'Tersedia untuk disewa' },
+        pending: { box: 'bg-amber-50 text-amber-800 border-amber-200 cursor-not-allowed', dot: 'bg-amber-400', label: 'Menunggu persetujuan / konfirmasi' },
+        rented:  { box: 'bg-rose-50 text-rose-800 border-rose-200 cursor-not-allowed', dot: 'bg-rose-500', label: 'Sedang disewa' },
+        blocked: { box: 'bg-slate-900 text-white border-slate-900 cursor-not-allowed', dot: 'bg-slate-400', label: 'Tidak tersedia (digunakan pemilik)' },
+        edge:    { box: 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/30 scale-105 cursor-pointer', dot: 'bg-white', label: 'Tanggal pilihan Anda' },
+        mid:     { box: 'bg-indigo-100 text-indigo-900 border-indigo-300 cursor-pointer', dot: 'bg-indigo-500', label: 'Termasuk dalam rentang sewa Anda' },
+    };
+
+    function render() {
+        const firstDow = (toDate(cal.today).getUTCDay() + 6) % 7; // Senin = 0
+        let html = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+            .map(n => `<div class="font-bold text-slate-400 py-1 uppercase text-[10px] tracking-wider">${n}</div>`).join('');
+        for (let k = 0; k < firstDow; k++) html += '<div aria-hidden="true"></div>';
+
+        for (let i = 0; i < cal.days; i++) {
+            const d = addDays(cal.today, i);
+            let key = cal.item_available ? statusOf(d) : 'blocked';
+            if (selStart && key === 'free') {
+                const end = selEnd || selStart;
+                if (d === selStart || d === end) key = 'edge';
+                else if (d > selStart && d < end) key = 'mid';
+            }
+            const st = STYLE[key];
+            const clickable = key === 'free' || key === 'edge' || key === 'mid';
+            html += `<button type="button" data-date="${d}" ${clickable ? '' : 'aria-disabled="true"'}
+                        title="${longFmt(d)}: ${st.label}"
+                        class="p-2.5 rounded-2xl border flex flex-col items-center justify-between transition-all duration-200 ${st.box}">
+                        <span class="text-[9px] uppercase font-bold opacity-60">${monthShort(d)}</span>
+                        <span class="font-extrabold text-sm my-0.5">${d.slice(8)}</span>
+                        <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+                     </button>`;
+        }
+        grid.innerHTML = html;
+        updateInfo();
+    }
+
+    function updateInfo() {
+        if (!selStart) { selText.textContent = 'Belum ada tanggal dipilih.'; return; }
+        const end = selEnd || selStart;
+        const days = diffDays(selStart, end) + 1;
+        selText.textContent = picking
+            ? `Mulai ${longFmt(selStart)} — sekarang klik tanggal selesai (atau klik tanggal yang sama untuk 1 hari).`
+            : `${longFmt(selStart)} – ${longFmt(end)} (${days} hari)`;
+    }
+
+    function notify(text) {
+        msgEl.textContent = text;
+        msgEl.classList.remove('hidden');
+        clearTimeout(msgTimer);
+        msgTimer = setTimeout(() => msgEl.classList.add('hidden'), 4500);
+    }
+
+    // ---------- sinkron ke form booking ----------
+    function pushToForm() {
+        const a = document.getElementById('tanggal_mulai');
+        const b = document.getElementById('tanggal_selesai');
+        if (!a || !b || !selStart) return;
+        a.value = selStart;
+        b.value = selEnd || selStart;
+        a.dispatchEvent(new Event('change', { bubbles: true }));
+        b.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function pullFromForm() {
+        const a = document.getElementById('tanggal_mulai');
+        const b = document.getElementById('tanggal_selesai');
+        if (!a || !b || !a.value || !b.value || b.value < a.value) return;
+        selStart = a.value; selEnd = b.value; picking = false;
+        render();
+    }
+
+    grid.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-date]');
+        if (!btn) return;
+        const d = btn.dataset.date;
+
+        if (!isFree(d)) {
+            notify('Tanggal ' + longFmt(d) + ' tidak tersedia. Silakan pilih tanggal berwarna hijau.');
+            return;
+        }
+
+        if (!picking || d < selStart) {
+            selStart = d; selEnd = d; picking = true;           // klik pertama = tanggal mulai
+        } else {
+            if (diffDays(selStart, d) + 1 > cal.max_days) {
+                notify('Durasi sewa maksimal ' + cal.max_days + ' hari per booking.');
+                return;
+            }
+            if (!rangeIsFree(selStart, d)) {
+                notify('Ada tanggal yang sudah terisi di antara pilihan Anda. Pilih rentang lain.');
+                selStart = d; selEnd = d; picking = true;
+            } else {
+                selEnd = d; picking = false;                     // klik kedua = tanggal selesai
+            }
+        }
+        render();
+        pushToForm();
+    });
+
+    // kalender ikut berubah bila tanggal di form diubah manual
+    ['tanggal_mulai', 'tanggal_selesai'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', function () {
+            const a = document.getElementById('tanggal_mulai').value;
+            const b = document.getElementById('tanggal_selesai').value;
+            if (a && b && (a !== selStart || b !== (selEnd || selStart))) pullFromForm();
+        });
+    });
+
+    // ---------- pembaruan real-time ----------
+    async function refresh() {
+        if (document.hidden) return;
+        try {
+            const res = await fetch(CAL_URL, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            cal = await res.json();
+
+            if (selStart && !rangeIsFree(selStart, selEnd || selStart)) {
+                selStart = selEnd = null; picking = false;
+                notify('Tanggal pilihan Anda baru saja dibooking/diblokir. Silakan pilih tanggal lain.');
+            }
+            render();
+        } catch (e) { /* abaikan, coba lagi pada putaran berikutnya */ }
+    }
+    setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        render();
+        pullFromForm();
+        if (window.lucide) lucide.createIcons();
+    });
+})();
 </script>
 @endpush
 @endsection

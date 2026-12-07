@@ -11,9 +11,12 @@ use App\Models\Denda;
 use App\Models\Kategori;
 use App\Models\Lokasi;
 use App\Models\Pembayaran;
+use App\Models\Penarikan;
 use App\Models\Pengembalian;
 use App\Models\Review;
+use App\Models\Setoran;
 use App\Models\User;
+use App\Services\KeuanganService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -80,11 +83,11 @@ class BorrowlyDemoSeeder extends Seeder
 
         // 4. Katalog Barang Sewa
         $barangData = [
-            ['owner' => $pemilik, 'kategori' => 'fotografi-kamera', 'lokasi' => $panakkukang, 'nama_barang' => 'Kamera DSLR Canon EOS 200D', 'slug' => 'canon-eos-200d-kit-18-55mm', 'deskripsi' => 'Kamera DSLR ringkas sangat cocok untuk vlogging, dokumentasi wisuda, liburan, dan acara keluarga. Termasuk tas dan baterai cadangan.', 'kondisi' => 'Sangat Baik (Mulus Seperti Baru)', 'harga_sewa_per_hari' => 75000, 'foto' => 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'both', 'tarif_pengantaran_per_km' => 5000],
-            ['owner' => $pemilik, 'kategori' => 'camping-outdoor', 'lokasi' => $panakkukang, 'nama_barang' => 'Tenda Dome Kapasitas 4 Orang Waterproof', 'slug' => 'tenda-dome-kapasitas-4-orang-waterproof', 'deskripsi' => 'Tenda camping kapasitas 4 orang dengan bahan double layer tahan hujan lebat dan angin.', 'kondisi' => 'Baik & Terawat', 'harga_sewa_per_hari' => 45000, 'foto' => 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'both', 'tarif_pengantaran_per_km' => 6000],
-            ['owner' => $pemilik, 'kategori' => 'elektronik-presentasi', 'lokasi' => $panakkukang, 'nama_barang' => 'Proyektor Epson EB-X400 3300 Lumens', 'slug' => 'proyektor-epson-eb-x400-3300-lumens', 'deskripsi' => 'Proyektor profesional 3300 ANSI lumens, sangat terang untuk seminar dan presentasi skripsi.', 'kondisi' => 'Sangat Baik (Terang & Jernih)', 'harga_sewa_per_hari' => 120000, 'foto' => 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'qris', 'metode_pengambilan' => 'both', 'tarif_pengantaran_per_km' => 5000],
-            ['owner' => $pemilikDua, 'kategori' => 'fotografi-kamera', 'lokasi' => $tamalanrea, 'nama_barang' => 'Sony Alpha A7 Mark III Body Only', 'slug' => 'sony-alpha-a7-mark-iii-body-only', 'deskripsi' => 'Kamera mirrorless full-frame profesional dengan autofokus super cepat dan dynamic range luar biasa.', 'kondisi' => 'Sangat Baik (Sensor Bersih)', 'harga_sewa_per_hari' => 250000, 'foto' => 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'ambil_sendiri', 'tarif_pengantaran_per_km' => 0],
-            ['owner' => $pemilikDua, 'kategori' => 'pesta-acara', 'lokasi' => $tamalanrea, 'nama_barang' => 'Speaker Portable Wireless JBL PartyBox', 'slug' => 'speaker-portable-wireless-jbl-partybox', 'deskripsi' => 'Speaker portable bertenaga dengan efek lampu LED dan 2 microphone wireless UHF.', 'kondisi' => 'Baik & Suara Menggelegar', 'harga_sewa_per_hari' => 150000, 'foto' => 'https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'diantar', 'tarif_pengantaran_per_km' => 7000],
+            ['owner' => $pemilik, 'kategori' => 'fotografi-kamera', 'lokasi' => $panakkukang, 'nama_barang' => 'Kamera DSLR Canon EOS 200D', 'slug' => 'canon-eos-200d-kit-18-55mm', 'deskripsi' => 'Kamera DSLR ringkas sangat cocok untuk vlogging, dokumentasi wisuda, liburan, dan acara keluarga. Termasuk tas dan baterai cadangan.', 'kondisi' => 'Sangat Baik (Mulus Seperti Baru)', 'harga_sewa_per_hari' => 75000, 'foto' => 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'both'],
+            ['owner' => $pemilik, 'kategori' => 'camping-outdoor', 'lokasi' => $panakkukang, 'nama_barang' => 'Tenda Dome Kapasitas 4 Orang Waterproof', 'slug' => 'tenda-dome-kapasitas-4-orang-waterproof', 'deskripsi' => 'Tenda camping kapasitas 4 orang dengan bahan double layer tahan hujan lebat dan angin.', 'kondisi' => 'Baik & Terawat', 'harga_sewa_per_hari' => 45000, 'foto' => 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'both'],
+            ['owner' => $pemilik, 'kategori' => 'elektronik-presentasi', 'lokasi' => $panakkukang, 'nama_barang' => 'Proyektor Epson EB-X400 3300 Lumens', 'slug' => 'proyektor-epson-eb-x400-3300-lumens', 'deskripsi' => 'Proyektor profesional 3300 ANSI lumens, sangat terang untuk seminar dan presentasi skripsi.', 'kondisi' => 'Sangat Baik (Terang & Jernih)', 'harga_sewa_per_hari' => 120000, 'foto' => 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'qris', 'metode_pengambilan' => 'both'],
+            ['owner' => $pemilikDua, 'kategori' => 'fotografi-kamera', 'lokasi' => $tamalanrea, 'nama_barang' => 'Sony Alpha A7 Mark III Body Only', 'slug' => 'sony-alpha-a7-mark-iii-body-only', 'deskripsi' => 'Kamera mirrorless full-frame profesional dengan autofokus super cepat dan dynamic range luar biasa.', 'kondisi' => 'Sangat Baik (Sensor Bersih)', 'harga_sewa_per_hari' => 250000, 'foto' => 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'ambil_sendiri'],
+            ['owner' => $pemilikDua, 'kategori' => 'pesta-acara', 'lokasi' => $tamalanrea, 'nama_barang' => 'Speaker Portable Wireless JBL PartyBox', 'slug' => 'speaker-portable-wireless-jbl-partybox', 'deskripsi' => 'Speaker portable bertenaga dengan efek lampu LED dan 2 microphone wireless UHF.', 'kondisi' => 'Baik & Suara Menggelegar', 'harga_sewa_per_hari' => 150000, 'foto' => 'https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=800&q=80', 'metode_pembayaran' => 'both', 'metode_pengambilan' => 'diantar'],
         ];
 
         foreach ($barangData as $data) {
@@ -177,7 +180,7 @@ class BorrowlyDemoSeeder extends Seeder
         Pembayaran::firstOrCreate([
             'booking_id' => $bookingAktif->id,
         ], [
-            'nomor_transaksi' => 'QRIS-' . strtoupper(Str::random(10)),
+            'nomor_transaksi' => 'QRIS-'.strtoupper(Str::random(10)),
             'metode' => 'qris',
             'nominal' => 240000,
             'status' => 'berhasil',
@@ -232,7 +235,7 @@ class BorrowlyDemoSeeder extends Seeder
         Pembayaran::firstOrCreate([
             'booking_id' => $bookingSelesai->id,
         ], [
-            'nomor_transaksi' => 'CASH-' . strtoupper(Str::random(10)),
+            'nomor_transaksi' => 'CASH-'.strtoupper(Str::random(10)),
             'metode' => 'cash',
             'nominal' => 150000,
             'status' => 'berhasil',
@@ -270,5 +273,59 @@ class BorrowlyDemoSeeder extends Seeder
             'rating' => 5,
             'komentar' => 'Barang sangat bagus, lensa jernih, dan pemilik sangat ramah serta kooperatif dalam komunikasi!',
         ]);
+
+        // 10. Keuangan demo: bagi hasil 90:10, tagihan komisi, penarikan, dan setoran
+        $keuangan = app(KeuanganService::class);
+        $andi = User::where('email', 'andi@borrowly.test')->first();
+        $dewi = User::where('email', 'dewi@borrowly.test')->first();
+        $barangAndi = $andi ? Barang::where('user_id', $andi->id)->first() : null;
+
+        if ($andi && $dewi && $barangAndi) {
+            $totalQris = (int) $barangAndi->harga_sewa_per_hari * 3;
+            $bookingQris = Booking::firstOrCreate(['booking_code' => 'BRW-SELESAI02'], [
+                'penyewa_id' => $dewi->id,
+                'pemilik_id' => $andi->id,
+                'barang_id' => $barangAndi->id,
+                'tanggal_mulai' => Carbon::now()->subDays(12)->toDateString(),
+                'tanggal_selesai' => Carbon::now()->subDays(10)->toDateString(),
+                'jumlah_hari' => 3,
+                'biaya_sewa' => $totalQris,
+                'metode_pengambilan' => 'ambil_sendiri',
+                'jarak_km' => 0,
+                'ongkir' => 0,
+                'total_biaya' => $totalQris,
+                'metode_pembayaran' => 'qris',
+                'status' => 'SELESAI',
+            ]);
+            Pembayaran::firstOrCreate(['booking_id' => $bookingQris->id], [
+                'nomor_transaksi' => 'QRIS-'.strtoupper(Str::random(10)),
+                'metode' => 'qris',
+                'nominal' => $totalQris,
+                'status' => 'berhasil',
+                'waktu_bayar' => Carbon::now()->subDays(12),
+                'bukti_bayar' => 'simulasi_qris_lunas.png',
+                'keterangan' => 'Pembayaran QRIS simulasi lunas.',
+            ]);
+        }
+
+        // Hitung bagi hasil seluruh transaksi SELESAI yang belum dihitung.
+        foreach (Booking::where('status', 'SELESAI')->whereNull('dana_diselesaikan_at')->get() as $b) {
+            $keuangan->selesaikanBooking($b);
+        }
+
+        // Permintaan contoh agar antrean admin tidak kosong.
+        if ($andi && (int) $andi->fresh()->saldo >= 50000 && ! Penarikan::where('user_id', $andi->id)->exists()) {
+            $keuangan->ajukanPenarikan($andi, [
+                'jumlah' => 50000, 'tipe_tujuan' => 'ewallet', 'nama_tujuan' => 'GoPay',
+                'nomor_tujuan' => '08524455667', 'atas_nama' => $andi->name,
+            ]);
+        }
+        if (! Setoran::where('user_id', $pemilik->id)->exists()) {
+            $setoran = $keuangan->buatSetoran($pemilik, 15000, 'transfer');
+            $setoran->update([
+                'bank_pengirim' => 'BRI', 'nama_pengirim' => $pemilik->name,
+                'no_referensi' => 'TRF-0012345', 'status' => 'MENUNGGU_KONFIRMASI',
+            ]);
+        }
     }
 }

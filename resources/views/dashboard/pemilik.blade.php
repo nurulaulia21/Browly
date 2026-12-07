@@ -21,6 +21,18 @@
     </div>
 
     {{-- Stats Cards --}}
+    @php $saldoSaya = (int) auth()->user()->saldo; @endphp
+    <a href="{{ route('pemilik.keuangan.index') }}" class="flex flex-wrap items-center justify-between gap-3 mb-6 px-5 py-4 rounded-2xl border {{ $saldoSaya < 0 ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200' }} shadow-xs hover:shadow-md transition">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ $saldoSaya < 0 ? 'bg-rose-100 text-rose-600' : 'bg-emerald-50 text-emerald-600' }}"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Saldo Browly Anda</div>
+                <div class="text-xl font-extrabold {{ $saldoSaya < 0 ? 'text-rose-600' : 'text-emerald-600' }}">{{ \App\Support\Rupiah::format($saldoSaya) }}</div>
+            </div>
+        </div>
+        <div class="text-xs font-bold {{ $saldoSaya < 0 ? 'text-rose-600' : 'text-emerald-700' }}">{{ $saldoSaya < 0 ? 'Ada tagihan komisi, setor ke Browly' : 'Kelola keuangan' }} &rarr;</div>
+    </a>
+
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div class="text-xs font-semibold text-slate-400">Total Barang</div>
@@ -74,6 +86,11 @@
            class="px-4 py-2 rounded-xl transition flex items-center gap-2 {{ $tab == 'pengembalian' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
             Pengembalian & Denda ({{ $stats['pengembalian_pending'] }})
+        </a>
+        <a href="{{ route('pemilik.dashboard', ['tab' => 'riwayat']) }}"
+           class="px-4 py-2 rounded-xl transition flex items-center gap-2 whitespace-nowrap {{ $tab == 'riwayat' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            Riwayat Penyewaan ({{ $stats['riwayat'] }})
         </a>
     </div>
 
@@ -393,15 +410,17 @@
                                 <span>Rentang: <strong>{{ $booking->tanggal_mulai->format('d M') }} - {{ $booking->tanggal_selesai->format('d M Y') }}</strong></span>
                                 <span>Total: <strong class="text-emerald-700">Rp{{ number_format($booking->total_biaya, 0, ',', '.') }}</strong></span>
                             </div>
+                            <x-return-alert :booking="$booking" viewer="pemilik" compact />
                         </div>
                     </div>
 
                     <div class="flex items-center gap-3 shrink-0">
                         @if($booking->isChatActive())
-                            <a href="{{ route('chat.show', $booking->booking_code) }}"
+                            <a href="{{ route('chat.show', $booking->booking_code) }}" style="position:relative;"
                                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
                                 <i data-lucide="message-square" class="w-4 h-4"></i>
                                 Buka Chat
+                                <x-chat-badge :booking="$booking" />
                             </a>
                         @endif
 
@@ -456,7 +475,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                                 <div>
                                     <span class="text-slate-400 block text-[11px]">Tanggal Pengembalian:</span>
-                                    <span class="font-bold text-slate-800">{{ $booking->pengembalian->tanggal_pengembalian_aktual->format('d M Y, H:i') }}</span>
+                                    <span class="font-bold text-slate-800">{{ $booking->pengembalian->tanggal_pengembalian_aktual->format('d M Y') }}</span>
                                 </div>
                                 <div>
                                     <span class="text-slate-400 block text-[11px]">Klaim Kondisi Penyewa:</span>
@@ -464,9 +483,11 @@
                                 </div>
                                 <div>
                                     <span class="text-slate-400 block text-[11px]">Keterlambatan:</span>
-                                    <span class="font-bold {{ $booking->pengembalian->hari_keterlambatan > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
-                                        {{ $booking->pengembalian->hari_keterlambatan }} Hari
+                                    @php $lateDays = $booking->pengembalian->lateDays(); @endphp
+                                    <span class="font-bold {{ $lateDays > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
+                                        {{ $lateDays > 0 ? $lateDays . ' Hari terlambat' : 'Tepat waktu' }}
                                     </span>
+                                    <span class="text-slate-400 block text-[10px]">Batas: {{ \Carbon\Carbon::parse($booking->tanggal_selesai)->format('d M Y') }}</span>
                                 </div>
                             </div>
 
@@ -493,10 +514,11 @@
                                             <div>
                                                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Denda Terlambat (Rp)</label>
                                                 @php
-                                                    $suggestedLateFine = $booking->pengembalian->hari_keterlambatan * $booking->barang->harga_sewa_per_hari;
+                                                    $suggestedLateFine = $booking->pengembalian->lateFine();
                                                 @endphp
                                                 <input type="number" name="denda_keterlambatan" value="{{ $suggestedLateFine }}" min="0"
                                                        class="w-full text-xs p-2 rounded-xl border border-slate-300">
+                                                <span class="text-[10px] text-slate-400 mt-1 block">Otomatis: {{ $lateDays }} hari × Rp{{ number_format(\App\Models\Pengembalian::dendaPerHari(), 0, ',', '.') }} (dapat diubah)</span>
                                             </div>
 
                                             <div>
@@ -528,6 +550,61 @@
                     <i data-lucide="rotate-ccw" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
                     <h3 class="font-bold text-slate-700 text-sm">Tidak Ada Pengembalian Barang</h3>
                     <p class="text-xs text-slate-400 mt-1">Pengembalian barang yang diajukan oleh penyewa akan muncul di sini untuk Anda periksa.</p>
+                </div>
+            @endforelse
+        </div>
+
+    {{-- Tab 5: Riwayat Penyewaan (barang yang sudah disewa orang dan selesai) --}}
+    @elseif($tab == 'riwayat')
+        <div class="space-y-4">
+            @forelse($riwayatList as $booking)
+                @php
+                    $totalDenda = $booking->dendas->sum('nominal');
+                @endphp
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-xs hover:border-slate-300 transition">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <img src="{{ $booking->barang->foto }}" alt="" class="w-16 h-16 rounded-2xl object-cover shrink-0 border border-slate-100">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">{{ $booking->booking_code }}</span>
+                                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Selesai</span>
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-base">{{ $booking->barang->nama_barang }}</h3>
+                                <p class="text-xs text-slate-500">Disewa oleh <strong class="text-slate-700">{{ $booking->penyewa->name }}</strong></p>
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-slate-500">
+                                    <span>Rentang: <strong class="text-slate-700">{{ $booking->tanggal_mulai->format('d M Y') }} - {{ $booking->tanggal_selesai->format('d M Y') }}</strong> ({{ $booking->jumlah_hari }} hari)</span>
+                                    <span>Total: <strong class="text-emerald-700">Rp{{ number_format($booking->total_biaya, 0, ',', '.') }}</strong></span>
+                                    @if($totalDenda > 0)
+                                        <span class="text-rose-600 font-semibold">Denda: Rp{{ number_format($totalDenda, 0, ',', '.') }}</span>
+                                    @endif
+                                </div>
+                                @if($booking->review)
+                                    <div class="flex items-center gap-1.5 mt-2 text-[11px] text-slate-500">
+                                        <span class="flex items-center text-amber-500">
+                                            @for($i = 1; $i <= 5; $i++)
+                                                <i data-lucide="star" class="w-3 h-3 {{ $i <= $booking->review->rating ? 'fill-amber-400' : 'text-slate-300' }}"></i>
+                                            @endfor
+                                        </span>
+                                        @if($booking->review->komentar)
+                                            <span class="italic truncate max-w-xs">"{{ $booking->review->komentar }}"</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <a href="{{ route('booking.show', $booking->booking_code) }}"
+                           class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition text-center shrink-0">
+                            Detail Transaksi
+                        </a>
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white p-12 text-center rounded-3xl border border-slate-200">
+                    <i data-lucide="history" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                    <h3 class="font-bold text-slate-700 text-sm">Belum Ada Riwayat Penyewaan</h3>
+                    <p class="text-xs text-slate-400 mt-1">Barang Anda yang sudah disewa orang dan transaksinya selesai akan tercatat di sini.</p>
                 </div>
             @endforelse
         </div>

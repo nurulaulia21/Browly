@@ -39,7 +39,15 @@ class DashboardPenyewaController extends Controller
             'total_denda' => Denda::whereHas('booking', fn ($q) => $q->where('penyewa_id', $user->id))->sum('nominal'),
         ];
 
-        return view('dashboard.penyewa', compact('bookings', 'stats', 'tab'));
+        // Booking aktif yang mendekati / melewati batas pengembalian
+        $pengingat = Booking::with('barang')
+            ->where('penyewa_id', $user->id)
+            ->whereIn('status', ['DIBAYAR', 'AKTIF'])
+            ->get()
+            ->filter(fn ($b) => $b->returnReminder() !== null)
+            ->values();
+
+        return view('dashboard.penyewa', compact('bookings', 'stats', 'tab', 'pengingat'));
     }
 }
 

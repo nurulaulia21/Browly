@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminKeuanganController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\BookingController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\DashboardAdminController;
 use App\Http\Controllers\DashboardPemilikController;
 use App\Http\Controllers\DashboardPenyewaController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KeuanganController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ModeController;
 use App\Http\Controllers\PasswordResetController;
@@ -29,6 +31,7 @@ Route::get('/media/barang/{file}', [MediaController::class, 'barang'])->where('f
 Route::get('/avatar/{user}', [ProfileController::class, 'avatar'])->name('avatar.show');
 Route::get('/barangs', [BarangController::class, 'index'])->name('barangs.index');
 Route::get('/barangs/{slug}', [BarangController::class, 'show'])->name('barangs.show');
+Route::get('/barangs/{barang}/calendar', [BarangController::class, 'calendarData'])->name('barangs.calendar');
 Route::post('/barangs/{barang}/check-availability', [BarangController::class, 'checkAvailability'])->name('barangs.check-availability');
 
 // Autentikasi & Quick Demo Login
@@ -56,6 +59,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profil/foto', [ProfileController::class, 'deletePhoto'])->name('profile.photo.destroy');
     Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
+    // Pusat Bantuan (penyewa & pemilik)
+    Route::get('/bantuan', [\App\Http\Controllers\BantuanController::class, 'index'])->name('bantuan.index');
+    Route::post('/bantuan', [\App\Http\Controllers\BantuanController::class, 'store'])->middleware('throttle:6,10')->name('bantuan.store');
+
     // Pilih mode pengguna: Penyewa atau Pemilik (bisa ditukar kapan saja)
     Route::get('/pilih-mode', [ModeController::class, 'pilih'])->name('mode.pilih');
     Route::post('/pilih-mode/{mode}', [ModeController::class, 'set'])->whereIn('mode', ['penyewa', 'pemilik'])->name('mode.set');
@@ -69,8 +76,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/booking/{code}/pembayaran', [PembayaranController::class, 'process'])->name('pembayaran.process');
 
     // Chat Khusus Transaksi (Aktif hanya jika sudah dibayar)
+    Route::get('/chat/unread', [ChatController::class, 'unread'])->name('chat.unread');
     Route::get('/booking/{code}/chat', [ChatController::class, 'show'])->name('chat.show');
     Route::post('/booking/{code}/chat', [ChatController::class, 'sendMessage'])->name('chat.send');
+    Route::get('/booking/{code}/chat/messages', [ChatController::class, 'messages'])->name('chat.messages');
 
     // Pengembalian Barang
     Route::post('/booking/{booking}/pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
@@ -99,15 +108,36 @@ Route::middleware('auth')->group(function () {
         // Blokir Kalender Ketersediaan
         Route::post('/pemilik/barang/{barang}/block-date', [DashboardPemilikController::class, 'blockDate'])->name('pemilik.barang.block-date');
         Route::delete('/pemilik/blocked-date/{blockedDate}', [DashboardPemilikController::class, 'deleteBlockedDate'])->name('pemilik.blocked-date.destroy');
+
+        // Keuangan pemilik: saldo, mutasi, penarikan, setoran ke Browly
+        Route::get('/keuangan', [KeuanganController::class, 'index'])->name('pemilik.keuangan.index');
+        Route::get('/keuangan/tarik', [KeuanganController::class, 'tarikForm'])->name('pemilik.keuangan.tarik');
+        Route::post('/keuangan/tarik', [KeuanganController::class, 'tarikStore'])->name('pemilik.keuangan.tarik.store');
+        Route::get('/keuangan/setor', [KeuanganController::class, 'setorForm'])->name('pemilik.keuangan.setor');
+        Route::post('/keuangan/setor', [KeuanganController::class, 'setorStore'])->name('pemilik.keuangan.setor.store');
+        Route::get('/keuangan/setor/{setoran}', [KeuanganController::class, 'setorShow'])->name('pemilik.keuangan.setor.show');
+        Route::post('/keuangan/setor/{setoran}/qris', [KeuanganController::class, 'setorQris'])->name('pemilik.keuangan.setor.qris');
+        Route::post('/keuangan/setor/{setoran}/transfer', [KeuanganController::class, 'setorTransfer'])->name('pemilik.keuangan.setor.transfer');
     });
 
     // Dashboard Admin (Role: Admin)
     Route::middleware('role:admin')->group(function () {
         Route::get('/dashboard/admin', [DashboardAdminController::class, 'index'])->name('admin.dashboard');
+        Route::get('/admin/bantuan', [\App\Http\Controllers\AdminBantuanController::class, 'index'])->name('admin.bantuan.index');
+        Route::patch('/admin/bantuan/{tiket}', [\App\Http\Controllers\AdminBantuanController::class, 'update'])->name('admin.bantuan.update');
         Route::post('/admin/kategori', [DashboardAdminController::class, 'storeKategori'])->name('admin.kategori.store');
         Route::post('/admin/lokasi', [DashboardAdminController::class, 'storeLokasi'])->name('admin.lokasi.store');
         Route::delete('/admin/user/{user}', [DashboardAdminController::class, 'deleteUser'])->name('admin.user.destroy');
         Route::patch('/admin/barang/{barang}/toggle', [DashboardAdminController::class, 'toggleBarangStatus'])->name('admin.barang.toggle');
+
+        // Keuangan platform (admin)
+        Route::get('/admin/keuangan', [AdminKeuanganController::class, 'index'])->name('admin.keuangan');
+        Route::post('/admin/keuangan/kas/tarik', [AdminKeuanganController::class, 'kasTarik'])->name('admin.keuangan.kas.tarik');
+        Route::post('/admin/keuangan/kas/setor', [AdminKeuanganController::class, 'kasSetor'])->name('admin.keuangan.kas.setor');
+        Route::post('/admin/keuangan/penarikan/{penarikan}/selesai', [AdminKeuanganController::class, 'penarikanSelesai'])->name('admin.keuangan.penarikan.selesai');
+        Route::post('/admin/keuangan/penarikan/{penarikan}/tolak', [AdminKeuanganController::class, 'penarikanTolak'])->name('admin.keuangan.penarikan.tolak');
+        Route::post('/admin/keuangan/setoran/{setoran}/konfirmasi', [AdminKeuanganController::class, 'setoranKonfirmasi'])->name('admin.keuangan.setoran.konfirmasi');
+        Route::post('/admin/keuangan/setoran/{setoran}/tolak', [AdminKeuanganController::class, 'setoranTolak'])->name('admin.keuangan.setoran.tolak');
     });
 });
 

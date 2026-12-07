@@ -59,12 +59,12 @@ class ProfileController extends Controller
     public function uploadPhoto(Request $request): RedirectResponse
     {
         $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp'],
         ], [
             'avatar.required' => 'Pilih foto terlebih dahulu.',
             'avatar.image' => 'File harus berupa gambar.',
             'avatar.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
-            'avatar.max' => 'Ukuran foto maksimal 2 MB.',
+            'avatar.uploaded' => 'Foto gagal diunggah. Coba pilih foto lain.',
         ]);
 
         $user = $request->user();

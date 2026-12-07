@@ -35,6 +35,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'saldo' => 'integer',
         ];
     }
 
@@ -91,5 +92,23 @@ class User extends Authenticatable
     public function isPengguna(): bool
     {
         return ! $this->isAdmin();
+    }
+
+    // ---------------- Keuangan (dompet virtual) ----------------
+    // Catatan: 'saldo' sengaja TIDAK ada di $fillable; hanya diubah lewat KeuanganService.
+
+    public function mutasiSaldos(): HasMany
+    {
+        return $this->hasMany(MutasiSaldo::class);
+    }
+
+    public function penarikans(): HasMany
+    {
+        return $this->hasMany(Penarikan::class);
+    }
+
+    public function setorans(): HasMany
+    {
+        return $this->hasMany(Setoran::class);
     }
 }

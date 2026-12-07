@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Console\Commands\CheckBorrowlyExpirations;
 use App\Models\Barang;
 use App\Models\Booking;
 use App\Models\Kategori;
@@ -10,10 +9,9 @@ use App\Models\Lokasi;
 use App\Models\User;
 use App\Services\BookingService;
 use Carbon\Carbon;
-use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\BorrowlyDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -24,7 +22,7 @@ class BorrowlyFeatureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(BorrowlyDemoSeeder::class);
     }
 
     /**

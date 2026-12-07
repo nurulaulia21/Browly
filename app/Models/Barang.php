@@ -16,6 +16,8 @@ class Barang extends Model
         'user_id',
         'kategori_id',
         'lokasi_id',
+        'latitude',
+        'longitude',
         'nama_barang',
         'slug',
         'deskripsi',
@@ -24,14 +26,23 @@ class Barang extends Model
         'foto',
         'metode_pembayaran',
         'metode_pengambilan',
-        'tarif_pengantaran_per_km',
         'status',
     ];
 
     protected $casts = [
         'harga_sewa_per_hari' => 'integer',
-        'tarif_pengantaran_per_km' => 'integer',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
+
+    /**
+     * Tarif ongkir per km ditetapkan Browly (config), bukan per barang.
+     * Dibuat accessor agar semua view/perhitungan yang memakai atribut ini otomatis ikut.
+     */
+    public function getTarifPengantaranPerKmAttribute(): int
+    {
+        return (int) config('browly.tarif_pengantaran_per_km', 2000);
+    }
 
     public function getFotoAttribute(?string $value): string
     {

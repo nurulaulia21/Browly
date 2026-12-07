@@ -30,6 +30,7 @@ class DashboardPemilikController extends Controller
             'booking_masuk' => Booking::where('pemilik_id', $user->id)->where('status', 'MENUNGGU_PERSETUJUAN')->count(),
             'sewa_aktif' => Booking::where('pemilik_id', $user->id)->whereIn('status', ['DIBAYAR', 'AKTIF'])->count(),
             'pengembalian_pending' => Booking::where('pemilik_id', $user->id)->where('status', 'DIKEMBALIKAN')->count(),
+            'riwayat' => Booking::where('pemilik_id', $user->id)->where('status', 'SELESAI')->count(),
             'total_pendapatan' => Booking::where('pemilik_id', $user->id)->whereIn('status', ['DIBAYAR', 'AKTIF', 'SELESAI'])->sum('biaya_sewa'),
         ];
 
@@ -52,13 +53,21 @@ class DashboardPemilikController extends Controller
             ->latest()
             ->get();
 
+        // Pengembalian yang masih perlu diperiksa & dikonfirmasi pemilik
         $pengembalianList = Booking::with(['barang', 'penyewa', 'pengembalian'])
             ->where('pemilik_id', $user->id)
-            ->whereIn('status', ['DIKEMBALIKAN', 'SELESAI'])
+            ->where('status', 'DIKEMBALIKAN')
             ->latest()
             ->get();
 
-        return view('dashboard.pemilik', compact('stats', 'tab', 'barangs', 'bookingsMasuk', 'sewaAktif', 'pengembalianList'));
+        // Riwayat: barang milik pemilik yang sudah disewa orang dan transaksinya selesai
+        $riwayatList = Booking::with(['barang', 'penyewa', 'review', 'dendas'])
+            ->where('pemilik_id', $user->id)
+            ->where('status', 'SELESAI')
+            ->latest('updated_at')
+            ->get();
+
+        return view('dashboard.pemilik', compact('stats', 'tab', 'barangs', 'bookingsMasuk', 'sewaAktif', 'pengembalianList', 'riwayatList'));
     }
 
     public function approveBooking(Request $request, Booking $booking): RedirectResponse
@@ -109,14 +118,6 @@ class DashboardPemilikController extends Controller
                 'harga_sewa_per_hari' => (int) str_replace('.', '', (string) $request->input('harga_sewa_per_hari')),
             ]);
         }
-        if ($request->has('tarif_pengantaran_per_km')) {
-            $rawTarif = $request->input('tarif_pengantaran_per_km');
-            $request->merge([
-                'tarif_pengantaran_per_km' => ($rawTarif !== null && $rawTarif !== '')
-                    ? (int) str_replace('.', '', (string) $rawTarif)
-                    : 5000,
-            ]);
-        }
 
         // 2. Handle Custom / Other Category
         if ($request->input('kategori_id') === 'other' || $request->filled('kategori_custom')) {
@@ -146,11 +147,12 @@ class DashboardPemilikController extends Controller
             'nama_barang' => ['required', 'string', 'max:255'],
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'lokasi_id' => ['required', 'exists:lokasis,id'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'harga_sewa_per_hari' => ['required', 'integer', 'min:5000'],
             'kondisi' => ['required', 'string', 'max:50'],
             'metode_pembayaran' => ['required', 'in:qris,cash,both'],
             'metode_pengambilan' => ['required', 'in:ambil_sendiri,diantar,both'],
-            'tarif_pengantaran_per_km' => ['nullable', 'integer', 'min:0'],
             'foto_file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'foto' => ['nullable', 'string', 'max:500'],
             'deskripsi' => ['required', 'string'],
@@ -169,7 +171,6 @@ class DashboardPemilikController extends Controller
         unset($validated['foto_file']);
 
         $validated['user_id'] = $user->id;
-        $validated['tarif_pengantaran_per_km'] = $validated['tarif_pengantaran_per_km'] ?? 5000;
         $validated['status'] = 'tersedia';
 
         Barang::create($validated);
@@ -202,14 +203,6 @@ class DashboardPemilikController extends Controller
                 'harga_sewa_per_hari' => (int) str_replace('.', '', (string) $request->input('harga_sewa_per_hari')),
             ]);
         }
-        if ($request->has('tarif_pengantaran_per_km')) {
-            $rawTarif = $request->input('tarif_pengantaran_per_km');
-            $request->merge([
-                'tarif_pengantaran_per_km' => ($rawTarif !== null && $rawTarif !== '')
-                    ? (int) str_replace('.', '', (string) $rawTarif)
-                    : 5000,
-            ]);
-        }
 
         // 2. Handle Custom / Other Category
         if ($request->input('kategori_id') === 'other' || $request->filled('kategori_custom')) {
@@ -239,11 +232,12 @@ class DashboardPemilikController extends Controller
             'nama_barang' => ['required', 'string', 'max:255'],
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'lokasi_id' => ['required', 'exists:lokasis,id'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'harga_sewa_per_hari' => ['required', 'integer', 'min:5000'],
             'kondisi' => ['required', 'string', 'max:50'],
             'metode_pembayaran' => ['required', 'in:qris,cash,both'],
             'metode_pengambilan' => ['required', 'in:ambil_sendiri,diantar,both'],
-            'tarif_pengantaran_per_km' => ['nullable', 'integer', 'min:0'],
             'foto_file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'foto' => ['nullable', 'string', 'max:500'],
             'status' => ['required', 'in:tersedia,tidak_tersedia,nonaktif'],

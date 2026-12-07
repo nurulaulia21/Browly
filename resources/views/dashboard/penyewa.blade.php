@@ -29,6 +29,30 @@
         </div>
     </div>
 
+    @if(!empty($pengingat) && $pengingat->isNotEmpty())
+        <div class="mb-6 p-4 rounded-2xl border border-rose-200 bg-rose-50 text-xs text-rose-800">
+            <div class="font-extrabold flex items-center gap-1.5 mb-1.5">
+                <i data-lucide="alarm-clock" class="w-4 h-4"></i>
+                {{ $pengingat->count() }} barang sewaan perlu dikembalikan
+            </div>
+            <ul class="space-y-1">
+                @foreach($pengingat as $p)
+                    @php $r = $p->returnReminder(); @endphp
+                    <li>
+                        <a href="{{ route('booking.show', $p->booking_code) }}" class="font-bold underline underline-offset-2">{{ $p->barang->nama_barang }}</a>
+                        @if($r['state'] === 'overdue')
+                            , terlambat {{ $r['late_days'] }} hari (denda berjalan Rp{{ number_format($r['fine'], 0, ',', '.') }})
+                        @elseif($r['state'] === 'today')
+                            , batas pengembalian hari ini
+                        @else
+                            , batas pengembalian besok
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         <!-- Menunggu Persetujuan -->
@@ -132,7 +156,8 @@
 
         <a href="{{ route('penyewa.dashboard', ['tab' => 'selesai']) }}"
            class="px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap {{ $tab == 'selesai' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
-            <span>Selesai</span>
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            <span>Riwayat Penyewaan</span>
         </a>
 
         <a href="{{ route('penyewa.dashboard', ['tab' => 'dibatalkan']) }}"
@@ -175,6 +200,8 @@
                             </span>
                         </div>
                     </div>
+
+                    <x-return-alert :booking="$booking" viewer="penyewa" compact />
 
                     <!-- Booking Body -->
                     <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
@@ -236,10 +263,11 @@
 
                             <!-- Chat Action (when paid or active) -->
                             @if(in_array($booking->status, ['DIBAYAR', 'AKTIF', 'DIKEMBALIKAN', 'SELESAI']))
-                                <a href="{{ route('chat.show', $booking->booking_code) }}"
+                                <a href="{{ route('chat.show', $booking->booking_code) }}" style="position:relative;"
                                    class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
                                     <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-400"></i>
                                     <span>Chat Pemilik</span>
+                                    <x-chat-badge :booking="$booking" />
                                 </a>
                             @endif
 
@@ -284,15 +312,7 @@
                         </div>
                     @endif
 
-                    @if($booking->dendas->count() > 0)
-                        <div class="mt-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600 shrink-0"></i>
-                                <span>Catatan Denda Transaksi: <strong>Rp{{ number_format($booking->dendas->sum('nominal'), 0, ',', '.') }}</strong></span>
-                            </div>
-                            <span class="text-[10px] text-rose-700 font-bold uppercase">Lihat di rincian sewa</span>
-                        </div>
-                    @endif
+                    <x-denda-info :booking="$booking" viewer="penyewa" recorded />
                 </div>
             @endforeach
 

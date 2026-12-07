@@ -9,6 +9,6 @@ class DatabaseSeeder extends Seeder
     /** Seed data awal yang aman dijalankan berulang kali. */
     public function run(): void
     {
-        $this->call(BorrowlyDemoSeeder::class);
+        $this->call(AdminSeeder::class);
     }
 }
