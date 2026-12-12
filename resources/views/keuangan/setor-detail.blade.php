@@ -29,7 +29,7 @@
                 <form action="{{ route('pemilik.keuangan.setor.qris', $setoran) }}" method="POST" class="mt-4">
                     @csrf
                     <button type="submit" class="w-full inline-flex justify-center items-center gap-2 py-3.5 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-md transition">
-                        <i data-lucide="check-circle" class="w-4 h-4"></i> Simulasikan Bayar QRIS Berhasil
+                        <i data-lucide="check-circle" class="w-4 h-4"></i> Bayar QRIS
                     </button>
                 </form>
             </div>

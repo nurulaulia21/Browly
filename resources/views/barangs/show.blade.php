@@ -105,13 +105,13 @@
             <!-- Owner Info Card -->
             <div class="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200/90 shadow-sm flex items-center justify-between">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white font-extrabold flex items-center justify-center text-lg shadow-sm">
-                        {{ strtoupper(substr($barang->user->name, 0, 2)) }}
-                    </div>
-                    <div>
+                    <a href="{{ route('pengguna.show', $barang->user_id) }}" title="Lihat profil {{ $barang->user->name }}">
+                        <x-avatar :user="$barang->user" :size="52" radius="1rem" />
+                    </a>
+                    <div class="min-w-0">
                         <div class="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">Pemilik Barang</div>
-                        <h4 class="text-sm font-black text-slate-900">{{ $barang->user->name }}</h4>
-                        <p class="text-xs text-slate-500 mt-0.5">{{ $barang->user->alamat_lengkap ?? 'Makassar, Sulawesi Selatan' }}</p>
+                        <h4 class="text-sm font-black text-slate-900 truncate"><a href="{{ route('pengguna.show', $barang->user_id) }}" class="hover:text-indigo-700">{{ $barang->user->name }}</a></h4>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ $barang->user->lokasi ? $barang->user->lokasi->kecamatan . ', ' . $barang->user->lokasi->kota : 'Makassar, Sulawesi Selatan' }}</p>
                     </div>
                 </div>
                 <div class="text-right flex flex-col items-end gap-1">
@@ -121,10 +121,11 @@
                             Barang Milik Anda
                         </span>
                     @endif
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5 mr-1 text-indigo-600"></i>
-                        <span>Terverifikasi</span>
-                    </span>
+                    <a href="{{ route('pengguna.show', $barang->user_id) }}"
+                       class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/60 transition whitespace-nowrap">
+                        <i data-lucide="user-round" class="w-3.5 h-3.5 mr-1 text-indigo-600"></i>
+                        <span>Lihat Pengguna</span>
+                    </a>
                 </div>
             </div>
 
@@ -200,9 +201,7 @@
                             <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-100">
                                 <div class="flex items-center justify-between mb-2">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-xl bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs">
-                                            {{ strtoupper(substr($rev->penyewa->name ?? 'P', 0, 2)) }}
-                                        </div>
+                                        <x-avatar :user="$rev->penyewa" :size="32" radius=".75rem" />
                                         <div>
                                             <span class="text-xs font-bold text-slate-900 block">{{ $rev->penyewa->name ?? 'Penyewa' }}</span>
                                             <span class="text-[10px] text-slate-400">{{ $rev->created_at->diffForHumans() }}</span>

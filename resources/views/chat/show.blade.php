@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 overflow-hidden flex flex-col h-[78vh]">
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 overflow-hidden flex flex-col h-[78vh] chat-room-box">
         <!-- Chat Header -->
         <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white flex items-center justify-between border-b border-slate-800">
             <div class="flex items-center gap-3">
@@ -12,13 +12,13 @@
                    class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition duration-150">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 </a>
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-black flex items-center justify-center text-sm shadow-xs">
-                    {{ strtoupper(substr($otherUser->name, 0, 2)) }}
-                </div>
+                <a href="{{ route('pengguna.show', $otherUser->id) }}" title="Lihat profil {{ $otherUser->name }}" class="shrink-0">
+                    <x-avatar :user="$otherUser" :size="44" radius="1rem" />
+                </a>
                 <div>
                     <div class="flex items-center gap-2">
                         <h2 class="text-sm font-black text-white">
-                            {{ $otherUser->name }}
+                            <a href="{{ route('pengguna.show', $otherUser->id) }}" class="hover:underline">{{ $otherUser->name }}</a>
                         </h2>
                         <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full {{ $otherUser->id === $booking->pemilik_id ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' }}">
                             {{ $otherUser->id === $booking->pemilik_id ? 'Pemilik Barang' : 'Penyewa' }}
@@ -53,7 +53,11 @@
                 @php
                     $isMe = $msg->sender_id === auth()->id();
                 @endphp
-                <div class="flex flex-col {{ $isMe ? 'items-end' : 'items-start' }}" data-msg-id="{{ $msg->id }}">
+                <div class="flex items-end gap-2 {{ $isMe ? 'justify-end' : 'justify-start' }}" data-msg-id="{{ $msg->id }}">
+                  @unless($isMe)
+                    <a href="{{ route('pengguna.show', $otherUser->id) }}" class="shrink-0 mb-5"><x-avatar :user="$otherUser" :size="30" /></a>
+                  @endunless
+                  <div class="flex flex-col min-w-0 {{ $isMe ? 'items-end' : 'items-start' }}">
                     <div class="max-w-xs sm:max-w-md px-4 py-3 rounded-2xl shadow-xs text-xs sm:text-sm {{ $isMe ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-br-2xs' : 'bg-white text-slate-800 border border-slate-200/90 rounded-bl-2xs' }}">
                         <p class="leading-relaxed whitespace-pre-wrap font-normal">{{ $msg->pesan }}</p>
                     </div>
@@ -63,6 +67,7 @@
                             <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-500"></i>
                         @endif
                     </div>
+                  </div>
                 </div>
             @empty
                 <div class="text-center py-16 text-slate-400">
@@ -100,6 +105,14 @@
 </div>
 
 @push('scripts')
+@php
+    $otherPayload = [
+        'profil' => route('pengguna.show', $otherUser->id),
+        'avatar' => $otherUser->avatar_url,
+        'ini' => mb_strtoupper(mb_substr($otherUser->name, 0, 2)),
+        'nama' => $otherUser->name,
+    ];
+@endphp
 <script>
 (function () {
     const stream = document.getElementById('messageStream');
@@ -108,6 +121,7 @@
     const sendBtn = document.getElementById('chatSendBtn');
     const pill = document.getElementById('newMsgPill');
     const MESSAGES_URL = @json(route('chat.messages', $booking->booking_code));
+    const OTHER = @json($otherPayload);
     const csrf = form.querySelector('input[name="_token"]').value;
 
     const seen = new Set();
@@ -135,13 +149,34 @@
     const emptyEl = stream.querySelector('.text-center.py-16');
     if (emptyEl) emptyEl.classList.add('chat-empty');
 
+    function avatarEl() {
+        const a = document.createElement('a');
+        a.href = OTHER.profil; a.className = 'shrink-0'; a.style.marginBottom = '1.25rem'; a.title = 'Lihat profil ' + OTHER.nama;
+        const css = 'width:30px;height:30px;min-width:30px;border-radius:9999px;flex-shrink:0;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 1px 3px rgba(15,23,42,.2);';
+        if (OTHER.avatar) {
+            const img = document.createElement('img');
+            img.src = OTHER.avatar; img.alt = 'Foto profil ' + OTHER.nama; img.style.cssText = css + 'object-fit:cover;';
+            a.appendChild(img);
+        } else {
+            const sp = document.createElement('span');
+            sp.textContent = OTHER.ini;
+            sp.style.cssText = css + 'display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:11px;background:linear-gradient(135deg,#10b981,#0d9488);';
+            a.appendChild(sp);
+        }
+        return a;
+    }
+
     function bubble(m, pending) {
+        const row = document.createElement('div');
+        row.className = 'flex items-end gap-2 ' + (m.mine ? 'justify-end' : 'justify-start');
+        if (m.id) row.dataset.msgId = m.id;
+        if (!m.mine) row.appendChild(avatarEl());
+
         const wrap = document.createElement('div');
-        wrap.className = 'flex flex-col ' + (m.mine ? 'items-end' : 'items-start');
-        if (m.id) wrap.dataset.msgId = m.id;
+        wrap.className = 'flex flex-col min-w-0 ' + (m.mine ? 'items-end' : 'items-start');
 
         const box = document.createElement('div');
-        box.className = 'max-w-xs sm:max-w-md px-4 py-3 rounded-2xl shadow-xs text-xs sm:text-sm ' + (m.mine
+        box.className = 'chat-bubble max-w-xs sm:max-w-md px-4 py-3 rounded-2xl shadow-xs text-xs sm:text-sm ' + (m.mine
             ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-br-2xs'
             : 'bg-white text-slate-800 border border-slate-200/90 rounded-bl-2xs');
         if (pending) box.style.opacity = '.7';
@@ -165,7 +200,8 @@
 
         wrap.appendChild(box);
         wrap.appendChild(meta);
-        return wrap;
+        row.appendChild(wrap);
+        return row;
     }
 
     function addMessages(list) {
@@ -227,7 +263,7 @@
                 if (window.lucide) lucide.createIcons();
             }
         } catch (err) {
-            const box = temp.firstChild;
+            const box = temp.querySelector('.chat-bubble');
             box.style.opacity = '1';
             box.style.background = '#e11d48';
             temp.querySelector('.chat-time').textContent = 'Gagal terkirim, ketuk untuk kirim ulang';

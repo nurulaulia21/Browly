@@ -56,24 +56,13 @@
                         <span class="text-[10px] text-slate-400 mt-3 font-mono">NMID: ID102026RPLO0001</span>
                     </div>
 
-                    <!-- Instructions Card -->
-                    <div class="p-4 rounded-2xl bg-blue-50/80 border border-blue-100 text-xs text-blue-900 text-left space-y-1">
-                        <div class="font-bold flex items-center gap-1.5 text-blue-800">
-                            <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                            <span>Petunjuk Pembayaran Simulasi:</span>
-                        </div>
-                        <p class="text-[11px] leading-relaxed text-blue-800/90 font-normal">
-                            Sistem ini menggunakan simulasi transaksi perancangan RPLO. Klik tombol di bawah untuk mensimulasikan pembayaran lunas dan membuka ruang chat koordinasi secara otomatis.
-                        </p>
-                    </div>
-
                     <!-- Action Button -->
                     <form action="{{ route('pembayaran.process', $booking->booking_code) }}" method="POST">
                         @csrf
                         <button type="submit"
                                 class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm shadow-lg shadow-emerald-600/30 transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-2">
                             <i data-lucide="check-circle" class="w-4 h-4"></i>
-                            <span>Simulasikan Bayar QRIS Berhasil (Lunas)</span>
+                            <span>Bayar QRIS</span>
                         </button>
                     </form>
                 </div>

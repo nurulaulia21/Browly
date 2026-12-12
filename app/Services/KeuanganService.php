@@ -263,6 +263,8 @@ class KeuanganService
             'dana_tertahan' => (int) $qris->sum('pendapatan_estimasi'),
             'dana_tertahan_bruto' => (int) $qris->sum('total_biaya'),
             'komisi_qris_menunggu' => (int) $qris->sum('komisi_estimasi'),
+            // Gabungan semua transaksi berjalan (QRIS + tunai): bagian pemilik setelah potongan komisi
+            'dana_tertahan_semua' => (int) $berjalan->sum('pendapatan_estimasi'),
             'jumlah_tunai_berjalan' => $tunai->count(),
             'tunai_berjalan_total' => (int) $tunai->sum('total_biaya'),
             'komisi_tunai_menunggu' => (int) $tunai->sum('komisi_estimasi'),

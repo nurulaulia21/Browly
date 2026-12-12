@@ -98,7 +98,7 @@
             .split-scroll > .split-col {
                 position: sticky; top: 5.5rem;
                 max-height: calc(100vh - 6.5rem);
-                overflow-y: auto; overscroll-behavior: contain;
+                overflow-y: auto; overscroll-behavior: auto;
                 padding: .25rem .5rem .75rem .25rem; margin: -.25rem -.5rem -.75rem -.25rem;
                 scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;
             }
@@ -162,6 +162,30 @@
             .browly-float, .browly-glow, .group:hover .browly-nav-logo { animation: none; }
         }
     
+
+
+        /* Select dengan ikon panah buatan sendiri: sembunyikan panah bawaan browser agar tidak tampil ganda */
+        .relative:has(> select):has(> .pointer-events-none [data-lucide="chevron-down"], > .pointer-events-none svg.lucide-chevron-down, > [data-lucide="chevron-down"].absolute, > svg.lucide-chevron-down.absolute) > select {
+            -webkit-appearance: none; appearance: none; padding-right: 2.25rem;
+        }
+
+        /* ===== Perbaikan tampilan HP ===== */
+        /* Bayangan menu samping yang sedang tertutup tidak boleh bocor di tepi kiri layar */
+        #mobileSidebar.-translate-x-full { box-shadow: none; }
+        /* Tab/pil yang bisa digeser: teks tidak terpotong jadi dua baris */
+        .scroll-hint > a, .scroll-hint > button { white-space: nowrap; flex-shrink: 0; }
+        @media (max-width: 767.98px) {
+            html, body { max-width: 100%; overflow-x: clip; }
+            img, svg, video, canvas { max-width: 100%; }
+            h1, h2, h3 { overflow-wrap: anywhere; }
+            /* Kartu terakhir yang sendirian pada grid 2 kolom dibuat selebar penuh */
+            .grid.grid-cols-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+            /* Kolom isian 16px agar iPhone tidak otomatis memperbesar halaman saat mengetik */
+            input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+            /* Tinggi ruang chat mengikuti tinggi layar HP yang sebenarnya (bilah alamat browser ikut dihitung) */
+            .chat-room-box { height: calc(100dvh - 8.5rem) !important; min-height: 26rem; }
+        }
+
         /* Filter katalog yang bisa dilipat (hanya layar kecil) */
         .filter-toggle { display: none; }
         @media (max-width: 1023.98px) {
@@ -650,6 +674,54 @@
                 form.requestSubmit(submitter);
             });
         }, true);
+    })();
+    </script>
+    <script>
+    // Tombol "Kembali" (berikon panah kiri) selalu membawa pengguna ke halaman yang dikunjungi sebelumnya,
+    // bukan ke beranda. Bila tidak ada riwayat (halaman dibuka langsung), tautan aslinya dipakai.
+    (function () {
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const a = e.target.closest && e.target.closest('a');
+            if (!a || a.target === '_blank') return;
+            if (!a.querySelector('[data-lucide="arrow-left"], svg.lucide-arrow-left')) return;
+            if (!/^\s*Kembali/i.test(a.textContent)) return;
+
+            let dariSitusSama = false;
+            try { dariSitusSama = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) {}
+            if (dariSitusSama && history.length > 1) {
+                e.preventDefault();
+                history.back();
+            }
+        }, true);
+    })();
+    </script>
+    <script>
+    // Halaman dua kolom: roda mouse di mana pun (termasuk celah antar kolom) menggulir kolom terdekat,
+    // dan bila kolom sudah di ujung, gulir diteruskan ke halaman.
+    (function () {
+        document.addEventListener('wheel', function (e) {
+            if (e.ctrlKey || window.innerWidth < 1024) return;
+            const wrap = document.querySelector('.split-scroll');
+            if (!wrap) return;
+            if (e.target.closest && e.target.closest('.split-col, textarea, select, [role="listbox"], #bwToasts, .bw-overlay')) return;
+
+            const r = wrap.getBoundingClientRect();
+            if (e.clientY < r.top - 120 || e.clientY > r.bottom + 120) return;
+            const cols = [...wrap.querySelectorAll(':scope > .split-col')];
+            if (!cols.length) return;
+            let best = null, dist = Infinity;
+            cols.forEach(c => {
+                const cr = c.getBoundingClientRect();
+                const d = e.clientX < cr.left ? cr.left - e.clientX : (e.clientX > cr.right ? e.clientX - cr.right : 0);
+                if (d < dist) { dist = d; best = c; }
+            });
+            if (!best) return;
+            const atTop = best.scrollTop <= 0, atBottom = best.scrollTop + best.clientHeight >= best.scrollHeight - 1;
+            if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) return;   // sudah di ujung: biarkan halaman bergulir
+            best.scrollTop += e.deltaY;
+            e.preventDefault();
+        }, { passive: false });
     })();
     </script>
     @auth

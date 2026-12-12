@@ -51,11 +51,8 @@
         </div>
         <div class="p-5 rounded-3xl bg-white border border-slate-200 shadow-xs">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dana Tertahan</div>
-            <div class="text-2xl font-extrabold text-amber-600 mt-1">{{ \App\Support\Rupiah::format($ringkasan['dana_tertahan']) }}</div>
-            <div class="text-[11px] text-slate-400 mt-1">{{ $ringkasan['jumlah_tertahan'] }} transaksi QRIS berjalan, cair saat selesai</div>
-            @if($ringkasan['jumlah_tunai_berjalan'] > 0)
-                <div class="text-[11px] text-rose-500 font-semibold mt-1">+ {{ $ringkasan['jumlah_tunai_berjalan'] }} transaksi tunai berjalan ({{ \App\Support\Rupiah::format($ringkasan['tunai_berjalan_total']) }}): komisi {{ \App\Support\Rupiah::format($ringkasan['komisi_tunai_menunggu']) }} dipotong saat selesai</div>
-            @endif
+            <div class="text-2xl font-extrabold text-amber-600 mt-1">{{ \App\Support\Rupiah::format($ringkasan['dana_tertahan_semua']) }}</div>
+            <div class="text-[11px] text-slate-400 mt-1">{{ $ringkasan['jumlah_berjalan'] }} transaksi berjalan, cair saat selesai, potongan admin {{ rtrim(rtrim(number_format((float) $ringkasan['komisi_persen'], 2, ',', ''), '0'), ',') }}%</div>
         </div>
         <div class="p-5 rounded-3xl bg-white border border-slate-200 shadow-xs">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Pendapatan Bersih</div>

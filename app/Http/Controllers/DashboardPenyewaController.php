@@ -25,6 +25,8 @@ class DashboardPenyewaController extends Controller
             'aktif' => $bookingsQuery->whereIn('status', ['DIBAYAR', 'AKTIF']),
             'pengembalian' => $bookingsQuery->where('status', 'DIKEMBALIKAN'),
             'selesai' => $bookingsQuery->where('status', 'SELESAI'),
+            // Riwayat: seluruh transaksi yang sudah berakhir (selesai, ditolak, atau dibatalkan)
+            'riwayat' => $bookingsQuery->whereIn('status', ['SELESAI', 'DITOLAK', 'DIBATALKAN']),
             'dibatalkan' => $bookingsQuery->whereIn('status', ['DITOLAK', 'DIBATALKAN']),
             default => null,
         };
@@ -36,6 +38,7 @@ class DashboardPenyewaController extends Controller
             'menunggu_pembayaran' => Booking::where('penyewa_id', $user->id)->whereIn('status', ['DISETUJUI', 'MENUNGGU_PEMBAYARAN'])->count(),
             'aktif' => Booking::where('penyewa_id', $user->id)->whereIn('status', ['DIBAYAR', 'AKTIF'])->count(),
             'selesai' => Booking::where('penyewa_id', $user->id)->where('status', 'SELESAI')->count(),
+            'riwayat' => Booking::where('penyewa_id', $user->id)->whereIn('status', ['SELESAI', 'DITOLAK', 'DIBATALKAN'])->count(),
             'total_denda' => Denda::whereHas('booking', fn ($q) => $q->where('penyewa_id', $user->id))->sum('nominal'),
         ];
 

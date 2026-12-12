@@ -156,6 +156,14 @@
 
         <a href="{{ route('penyewa.dashboard', ['tab' => 'selesai']) }}"
            class="px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap {{ $tab == 'selesai' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
+            <span>Selesai</span>
+            @if($stats['selesai'] > 0)
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $tab == 'selesai' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600' }}">{{ $stats['selesai'] }}</span>
+            @endif
+        </a>
+
+        <a href="{{ route('penyewa.dashboard', ['tab' => 'riwayat']) }}"
+           class="px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap {{ $tab == 'riwayat' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
             <i data-lucide="history" class="w-3.5 h-3.5"></i>
             <span>Riwayat Penyewaan</span>
         </a>
@@ -216,8 +224,7 @@
                                     </a>
                                 </h3>
                                 <div class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                                    <i data-lucide="store" class="w-3.5 h-3.5 text-indigo-500"></i>
-                                    <span>Pemilik: <strong>{{ $booking->pemilik->name }}</strong></span>
+                                    <x-user-chip :user="$booking->pemilik" label="Pemilik" :size="24" />
                                 </div>
                                 <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
                                     <i data-lucide="map-pin" class="w-3 h-3 text-rose-500"></i>

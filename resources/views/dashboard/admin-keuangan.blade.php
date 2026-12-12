@@ -340,7 +340,17 @@
                             </label>
                         @endforeach
                     </div>
-                    <select name="nama_tujuan" id="kasNama-{{ $jenis }}" required class="{{ $inp }}" data-old="{{ $aktif ? old('nama_tujuan') : '' }}"></select>
+                    {{-- Kolom pilih bank/e-wallet yang bisa dicari dengan mengetik --}}
+                    <div style="position:relative;">
+                        <input type="hidden" name="nama_tujuan" id="kasNama-{{ $jenis }}" value="{{ $aktif ? old('nama_tujuan') : '' }}">
+                        <input type="text" id="kasCari-{{ $jenis }}" required autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"
+                               placeholder="Ketik untuk mencari bank..." style="padding-right:2.25rem;" class="{{ $inp }}">
+                        <span style="position:absolute;right:.85rem;top:50%;transform:translateY(-50%);pointer-events:none;color:#94a3b8;display:flex;">
+                            <i data-lucide="search" style="width:15px;height:15px;"></i>
+                        </span>
+                        <div id="kasList-{{ $jenis }}" role="listbox"
+                             style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:11.5rem;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:.9rem;box-shadow:0 12px 28px -8px rgba(15,23,42,.25);padding:.35rem;"></div>
+                    </div>
                     @if($aktif)@error('nama_tujuan')<p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>@enderror @endif
                 </div>
 
@@ -379,18 +389,86 @@
     const KAS_BANK = @json($bankList);
     const KAS_EWALLET = @json($ewalletList);
 
-    function fillKasNama(jenis) {
-        const tipe = document.querySelector('input[data-kas-tipe="' + jenis + '"]:checked')?.value || 'bank';
-        const sel = document.getElementById('kasNama-' + jenis);
-        const prev = sel.value || sel.dataset.old || '';
-        const list = tipe === 'ewallet' ? KAS_EWALLET : KAS_BANK;
-        sel.innerHTML = '<option value="">-- Pilih ' + (tipe === 'ewallet' ? 'e-wallet' : 'bank') + ' --</option>' +
-            list.map(n => '<option value="' + n.replace(/"/g, '&quot;') + '"' + (n === prev ? ' selected' : '') + '>' + n + '</option>').join('');
+    // Pilih bank / e-wallet dengan mengetik (pencarian langsung), tidak perlu scroll daftar panjang
+    function initKasCombo(jenis) {
+        const hidden = document.getElementById('kasNama-' + jenis);
+        const input = document.getElementById('kasCari-' + jenis);
+        const list = document.getElementById('kasList-' + jenis);
+        let active = -1, shown = [];
+
+        const tipe = () => document.querySelector('input[data-kas-tipe="' + jenis + '"]:checked')?.value === 'ewallet' ? 'ewallet' : 'bank';
+        const daftar = () => tipe() === 'ewallet' ? KAS_EWALLET : KAS_BANK;
+        const validity = () => input.setCustomValidity(hidden.value ? '' : 'Pilih bank atau e-wallet dari daftar yang muncul.');
+
+        function close() { list.style.display = 'none'; input.setAttribute('aria-expanded', 'false'); active = -1; }
+
+        function paintActive() {
+            [...list.children].forEach((el, i) => { if (el.dataset.name) el.style.background = i === active ? '#ecfdf5' : (el.dataset.name === hidden.value ? '#f0fdf4' : ''); });
+            const el = list.children[active]; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+        }
+
+        function render(query) {
+            const q = (query || '').trim().toLowerCase();
+            shown = daftar().filter(n => !q || n.toLowerCase().includes(q));
+            list.innerHTML = '';
+            if (!shown.length) {
+                const empty = document.createElement('div');
+                empty.textContent = 'Tidak ditemukan. Coba kata kunci lain.';
+                empty.style.cssText = 'padding:.6rem .75rem;font-size:.75rem;color:#94a3b8;text-align:center;font-style:italic;';
+                list.appendChild(empty);
+            }
+            shown.forEach((n, i) => {
+                const el = document.createElement('div');
+                el.dataset.name = n;
+                el.setAttribute('role', 'option');
+                el.style.cssText = 'padding:.5rem .75rem;border-radius:.6rem;font-size:.8rem;color:#334155;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;';
+                el.textContent = n;
+                if (n === hidden.value) { el.style.fontWeight = '800'; el.style.color = '#047857'; el.insertAdjacentHTML('beforeend', '<span>✓</span>'); }
+                el.addEventListener('mouseenter', () => { active = i; paintActive(); });
+                el.addEventListener('mousedown', e => { e.preventDefault(); choose(n); });
+                list.appendChild(el);
+            });
+            active = shown.length && q ? 0 : -1;
+            list.style.display = 'block';
+            input.setAttribute('aria-expanded', 'true');
+            paintActive();
+        }
+
+        function choose(name) {
+            hidden.value = name; input.value = name; validity(); close();
+        }
+
+        input.addEventListener('focus', () => render(hidden.value && input.value === hidden.value ? '' : input.value));
+        input.addEventListener('click', () => { if (list.style.display === 'none') render(hidden.value && input.value === hidden.value ? '' : input.value); });
+        input.addEventListener('input', () => { hidden.value = ''; validity(); render(input.value); });
+        input.addEventListener('keydown', e => {
+            if (list.style.display === 'none' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { render(input.value); e.preventDefault(); return; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); paintActive(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); paintActive(); }
+            else if (e.key === 'Enter') { if (list.style.display !== 'none') { e.preventDefault(); const pick = shown[active] ?? (shown.length === 1 ? shown[0] : null); if (pick) choose(pick); } }
+            else if (e.key === 'Escape' && list.style.display !== 'none') { e.stopPropagation(); close(); }
+        });
+        input.addEventListener('blur', () => {
+            // Jika teks persis sama dengan satu pilihan, anggap terpilih; selain itu pilihan harus dari daftar
+            if (!hidden.value) {
+                const exact = daftar().find(n => n.toLowerCase() === input.value.trim().toLowerCase());
+                if (exact) choose(exact);
+            }
+            close();
+            if (hidden.value) input.value = hidden.value;
+        });
+
+        document.querySelectorAll('input[data-kas-tipe="' + jenis + '"]').forEach(r => r.addEventListener('change', () => {
+            hidden.value = ''; input.value = ''; validity();
+            input.placeholder = tipe() === 'ewallet' ? 'Ketik untuk mencari e-wallet...' : 'Ketik untuk mencari bank...';
+            close();
+        }));
+
+        if (hidden.value) input.value = hidden.value;
+        input.placeholder = tipe() === 'ewallet' ? 'Ketik untuk mencari e-wallet...' : 'Ketik untuk mencari bank...';
+        validity();
     }
-    ['tarik', 'setor'].forEach(j => {
-        fillKasNama(j);
-        document.querySelectorAll('input[data-kas-tipe="' + j + '"]').forEach(r => r.addEventListener('change', () => { document.getElementById('kasNama-' + j).dataset.old = ''; fillKasNama(j); }));
-    });
+    ['tarik', 'setor'].forEach(initKasCombo);
 
     function openKasModal(jenis) {
         closeKasModal();

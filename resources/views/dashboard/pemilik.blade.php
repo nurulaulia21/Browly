@@ -113,10 +113,7 @@
                                 </div>
                                 <h3 class="font-bold text-slate-900 text-base mb-1">{{ $booking->barang->nama_barang }}</h3>
                                 <div class="text-xs text-slate-500 flex flex-wrap items-center gap-y-1 gap-x-3">
-                                    <span class="flex items-center gap-1">
-                                        <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
-                                        Penyewa: <strong>{{ $booking->penyewa->name }}</strong> ({{ $booking->penyewa->phone }})
-                                    </span>
+                                    <x-user-chip :user="$booking->penyewa" label="Penyewa" :phone="true" :size="28" />
                                     <span class="flex items-center gap-1">
                                         <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
                                         {{ $booking->tanggal_mulai->format('d M Y') }} s/d {{ $booking->tanggal_selesai->format('d M Y') }} ({{ $booking->durasi_hari }} Hari)
@@ -272,14 +269,19 @@
                             </div>
 
                             {{-- Blokir Tanggal Summary --}}
-                            @if($barang->blockedDates->count() > 0)
+                            @php
+                                // Tanggal blokir yang sudah lewat tidak perlu tampil lagi
+                                $hariIni = now(config('browly.zona_waktu', 'Asia/Makassar'))->toDateString();
+                                $blokirAktif = $barang->blockedDates->filter(fn ($d) => $d->end_date->toDateString() >= $hariIni)->sortBy('start_date')->values();
+                            @endphp
+                            @if($blokirAktif->count() > 0)
                                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 mb-4">
                                     <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1 mb-1">
                                         <i data-lucide="calendar-off" class="w-3.5 h-3.5 text-slate-400"></i>
-                                        {{ $barang->blockedDates->count() }} Tanggal Diblokir Pribadi:
+                                        {{ $blokirAktif->count() }} Tanggal Diblokir Pribadi:
                                     </span>
                                     <div class="space-y-1">
-                                        @foreach($barang->blockedDates as $blocked)
+                                        @foreach($blokirAktif as $blocked)
                                             <div class="flex items-center justify-between text-[10px] text-slate-600">
                                                 <span>{{ $blocked->start_date->format('d/m/y') }} - {{ $blocked->end_date->format('d/m/y') }}</span>
                                                 <form action="{{ route('pemilik.blocked-date.destroy', $blocked->id) }}" method="POST" class="inline">
@@ -406,7 +408,7 @@
                             </div>
                             <h3 class="font-bold text-slate-900 text-base mb-1">{{ $booking->barang->nama_barang }}</h3>
                             <div class="text-xs text-slate-500 flex flex-wrap items-center gap-y-1 gap-x-3">
-                                <span>Penyewa: <strong>{{ $booking->penyewa->name }}</strong> ({{ $booking->penyewa->phone }})</span>
+                                <x-user-chip :user="$booking->penyewa" label="Penyewa" :phone="true" />
                                 <span>Rentang: <strong>{{ $booking->tanggal_mulai->format('d M') }} - {{ $booking->tanggal_selesai->format('d M Y') }}</strong></span>
                                 <span>Total: <strong class="text-emerald-700">Rp{{ number_format($booking->total_biaya, 0, ',', '.') }}</strong></span>
                             </div>
@@ -457,7 +459,7 @@
                                     </span>
                                 </div>
                                 <h3 class="font-bold text-slate-900 text-base">{{ $booking->barang->nama_barang }}</h3>
-                                <p class="text-xs text-slate-500">Penyewa: {{ $booking->penyewa->name }} ({{ $booking->penyewa->phone }})</p>
+                                <p class="text-xs text-slate-500"><x-user-chip :user="$booking->penyewa" label="Penyewa" :phone="true" /></p>
                             </div>
                         </div>
 
@@ -571,7 +573,7 @@
                                     <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Selesai</span>
                                 </div>
                                 <h3 class="font-bold text-slate-900 text-base">{{ $booking->barang->nama_barang }}</h3>
-                                <p class="text-xs text-slate-500">Disewa oleh <strong class="text-slate-700">{{ $booking->penyewa->name }}</strong></p>
+                                <p class="text-xs text-slate-500"><x-user-chip :user="$booking->penyewa" label="Disewa oleh" /></p>
                                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-slate-500">
                                     <span>Rentang: <strong class="text-slate-700">{{ $booking->tanggal_mulai->format('d M Y') }} - {{ $booking->tanggal_selesai->format('d M Y') }}</strong> ({{ $booking->jumlah_hari }} hari)</span>
                                     <span>Total: <strong class="text-emerald-700">Rp{{ number_format($booking->total_biaya, 0, ',', '.') }}</strong></span>

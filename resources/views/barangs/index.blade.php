@@ -28,7 +28,7 @@
             </label>
             <div class="relative">
                 <select id="sort" name="sort" onchange="this.form.submit()"
-                        class="text-xs font-bold border border-slate-200/90 rounded-xl px-3.5 py-2.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs cursor-pointer pr-8">
+                        class="text-xs font-bold border border-slate-200/90 rounded-xl px-3.5 py-2.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs cursor-pointer pr-8" style="-webkit-appearance:none;appearance:none;">
                     <option value="latest" {{ request('sort') == 'latest' ? 'selected' : '' }}>Terbaru Ditambahkan</option>
                     <option value="price_low" {{ request('sort') == 'price_low' ? 'selected' : '' }}>Harga: Terendah ke Tertinggi</option>
                     <option value="price_high" {{ request('sort') == 'price_high' ? 'selected' : '' }}>Harga: Tertinggi ke Terendah</option>
@@ -40,9 +40,9 @@
         </form>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 split-scroll">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <!-- Filter Sidebar -->
-        <div class="lg:col-span-1 split-col">
+        <div class="lg:col-span-1">
             @php
                 $jumlahFilterAktif = collect(['q', 'kategori', 'lokasi_id', 'lokasi_custom_kecamatan', 'kota', 'pengambilan', 'max_harga'])->filter(fn ($k) => request()->filled($k))->count();
             @endphp
@@ -61,7 +61,7 @@
             </button>
 
             <div id="filterPanel" class="filter-collapsible {{ $jumlahFilterAktif ? '' : 'is-closed' }}">
-            <div class="bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-slate-200/90 shadow-sm sticky top-24">
+            <div class="bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-slate-200/90 shadow-sm">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
                     <span class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                         <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-600"></i>
@@ -225,7 +225,7 @@
         </div>
 
         <!-- Product Grid -->
-        <div class="lg:col-span-3 split-col">
+        <div class="lg:col-span-3">
             @if($barangs->count() > 0)
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                     @foreach($barangs as $item)

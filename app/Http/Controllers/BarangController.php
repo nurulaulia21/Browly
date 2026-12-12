@@ -84,7 +84,7 @@ class BarangController extends Controller
 
     public function show(string $slug): View
     {
-        $barang = Barang::with(['kategori', 'lokasi', 'user', 'blockedDates', 'reviews.penyewa'])
+        $barang = Barang::with(['kategori', 'lokasi', 'user.lokasi', 'blockedDates', 'reviews.penyewa'])
             ->where('slug', $slug)
             ->firstOrFail();
 

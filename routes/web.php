@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/media/barang/{file}', [MediaController::class, 'barang'])->where('file', '[A-Za-z0-9._\-]+')->name('media.barang');
 Route::get('/avatar/{user}', [ProfileController::class, 'avatar'])->name('avatar.show');
+Route::get('/pengguna/{user}', [\App\Http\Controllers\PenggunaController::class, 'show'])->whereNumber('user')->name('pengguna.show');
 Route::get('/barangs', [BarangController::class, 'index'])->name('barangs.index');
 Route::get('/barangs/{slug}', [BarangController::class, 'show'])->name('barangs.show');
 Route::get('/barangs/{barang}/calendar', [BarangController::class, 'calendarData'])->name('barangs.calendar');

@@ -31,9 +31,6 @@
 @if($config)
     <div class="w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 -mb-3">
         <a href="{{ $config[0] }}"
-           @if($config[2])
-           onclick="if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return false; }"
-           @endif
            class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white border border-slate-200/90 text-xs font-bold text-slate-700 hover:text-emerald-700 hover:border-emerald-400 hover:bg-emerald-50/60 shadow-xs transition-all duration-200 group cursor-pointer">
             <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500 group-hover:text-emerald-600 transition-transform group-hover:-translate-x-1"></i>
             <span>{{ $config[1] }}</span>
