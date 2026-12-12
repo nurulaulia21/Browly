@@ -40,15 +40,18 @@ class AdminSeeder extends Seeder
 
         $panakkukang = Lokasi::where('kota', 'Makassar')->where('kecamatan', 'Panakkukang')->first();
 
-        User::updateOrCreate(
-            ['email' => 'admin@borrowly.test'],
+        // Akun admin dibuat HANYA bila belum ada, sehingga password yang sudah diganti lewat menu Profil
+        // tidak ikut di-reset setiap seeder dijalankan (misalnya otomatis saat deploy).
+        // Email dan password awal bisa diatur lewat Environment Variables: ADMIN_EMAIL dan ADMIN_PASSWORD.
+        User::firstOrCreate(
+            ['email' => env('ADMIN_EMAIL', 'admin@borrowly.test')],
             [
                 'name' => 'Admin Borrowly',
                 'phone' => '08111223344',
                 'role' => 'admin',
                 'lokasi_id' => $panakkukang?->id,
                 'alamat_lengkap' => 'Jl. Boulevard No. 12, Panakkukang, Makassar',
-                'password' => Hash::make('password'),
+                'password' => Hash::make(env('ADMIN_PASSWORD', 'password')),
             ]
         );
     }
