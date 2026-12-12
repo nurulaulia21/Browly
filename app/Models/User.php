@@ -76,6 +76,11 @@ class User extends Authenticatable
             return null;
         }
 
+        // Foto yang tersimpan di Cloudinary berupa URL penuh
+        if (str_starts_with($this->avatar, 'http')) {
+            return \App\Support\CloudStorage::optimasi($this->avatar, 'f_auto,q_auto,w_256,h_256,c_fill');
+        }
+
         return route('avatar.show', ['user' => $this->id, 'v' => $this->updated_at?->timestamp]);
     }
 

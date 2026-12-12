@@ -51,7 +51,7 @@ class Barang extends Model
         }
 
         if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
-            return $value;
+            return \App\Support\CloudStorage::optimasi($value, 'f_auto,q_auto,w_1200,c_limit');
         }
 
         // Foto hasil unggahan disajikan lewat route, tanpa perlu `php artisan storage:link`

@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    /*
+    | Cloudinary: penyimpanan foto unggahan yang permanen (dipakai saat di-hosting di Vercel).
+    | Isi lewat Environment Variables; bila kosong, foto disimpan di disk lokal.
+    */
+    'cloudinary' => [
+        'cloud' => env('CLOUDINARY_CLOUD_NAME'),
+        'key' => env('CLOUDINARY_API_KEY'),
+        'secret' => env('CLOUDINARY_API_SECRET'),
+    ],
+
 ];

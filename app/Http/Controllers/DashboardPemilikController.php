@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Support\CloudStorage;
 use App\Models\BarangBlockedDate;
 use App\Models\Booking;
 use App\Models\Kategori;
@@ -162,8 +163,11 @@ class DashboardPemilikController extends Controller
         ]);
 
         if ($request->hasFile('foto_file')) {
-            $path = $request->file('foto_file')->store('barangs', 'public');
-            $validated['foto'] = $path;
+            try {
+                $validated['foto'] = CloudStorage::simpan($request->file('foto_file'), 'barangs');
+            } catch (\RuntimeException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
         } elseif (empty($validated['foto'])) {
             $validated['foto'] = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80';
         }
@@ -248,11 +252,13 @@ class DashboardPemilikController extends Controller
         ]);
 
         if ($request->hasFile('foto_file')) {
-            $oldRaw = $barang->getRawOriginal('foto');
-            if ($oldRaw && ! str_starts_with($oldRaw, 'http') && Storage::disk('public')->exists($oldRaw)) {
-                Storage::disk('public')->delete($oldRaw);
+            try {
+                $fotoBaru = CloudStorage::simpan($request->file('foto_file'), 'barangs');
+            } catch (\RuntimeException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
             }
-            $validated['foto'] = $request->file('foto_file')->store('barangs', 'public');
+            CloudStorage::hapus($barang->getRawOriginal('foto'));
+            $validated['foto'] = $fotoBaru;
         } elseif (empty($validated['foto'])) {
             unset($validated['foto']);
         }

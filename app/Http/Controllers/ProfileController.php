@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lokasi;
 use App\Models\User;
+use App\Support\CloudStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -69,11 +70,13 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        $path = $request->file('avatar')->store('avatars', 'public');
-
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+        try {
+            $path = CloudStorage::simpan($request->file('avatar'), 'avatars');
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
+
+        CloudStorage::hapus($user->avatar);
 
         $user->update(['avatar' => $path]);
 
@@ -86,7 +89,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+            CloudStorage::hapus($user->avatar);
             $user->update(['avatar' => null]);
         }
 
@@ -94,11 +97,17 @@ class ProfileController extends Controller
     }
 
     /** Sajikan foto profil langsung dari storage (tidak perlu `php artisan storage:link`). */
-    public function avatar(User $user): Response
+    public function avatar(User $user): Response|RedirectResponse
     {
+        abort_unless($user->avatar, 404);
+
+        if (str_starts_with($user->avatar, 'http')) {
+            return redirect()->away($user->avatar_url);
+        }
+
         $disk = Storage::disk('public');
 
-        abort_unless($user->avatar && $disk->exists($user->avatar), 404);
+        abort_unless($disk->exists($user->avatar), 404);
 
         return $disk->response($user->avatar, null, ['Cache-Control' => 'public, max-age=86400']);
     }
